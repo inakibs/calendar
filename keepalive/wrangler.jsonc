@@ -1,0 +1,10 @@
+{
+  "name": "vacaciones-keepalive",
+  "main": "worker.js",
+  "compatibility_date": "2026-01-01",
+  "triggers": { "crons": ["0 8 */3 * *"] },
+  "vars": {
+    "SUPABASE_URL": "https://slseymwmsjolnhbxmzvh.supabase.co",
+    "SUPABASE_KEY": "sb_publishable_Z9EoN1sSilYynxiHruieqQ_h2NXpd2c"
+  }
+}
