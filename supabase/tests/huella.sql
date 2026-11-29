@@ -1,0 +1,15 @@
+-- Huella del esquema: mismo resultado en local y en el proyecto si las migraciones coinciden.
+with f as (select 'funciones' k, string_agg(n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(p.prosrc)||' '||p.prosecdef||' '||coalesce(array_to_string(p.proconfig,','),'')||' '||has_function_privilege('anon',p.oid,'execute')||' '||has_function_privilege('authenticated',p.oid,'execute'), E'\n' order by n.nspname, p.proname) v, count(*) n
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' or (n.nspname='public' and p.proname in ('bootstrap','apply_changes'))),
+t as (select c.oid, c.relname, c.relrowsecurity from pg_class c where c.relnamespace='public'::regnamespace and c.relkind='r' and c.relname not in ('app_docs','keepalive')),
+col as (select 'columnas' k, string_agg(t.relname||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||a.attidentity::text||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),''), E'\n' order by t.relname, a.attnum) v, count(*) n
+  from t join pg_attribute a on a.attrelid=t.oid and a.attnum>0 and not a.attisdropped left join pg_attrdef d on d.adrelid=t.oid and d.adnum=a.attnum),
+con as (select 'restricciones' k, string_agg(t.relname||' '||pg_get_constraintdef(c.oid), E'\n' order by t.relname, pg_get_constraintdef(c.oid)) v, count(*) n from t join pg_constraint c on c.conrelid=t.oid and c.contype<>'n'),
+idx as (select 'indices' k, string_agg(pg_get_indexdef(i.indexrelid), E'\n' order by pg_get_indexdef(i.indexrelid)) v, count(*) n from t join pg_index i on i.indrelid=t.oid),
+trg as (select 'disparadores' k, string_agg(pg_get_triggerdef(g.oid), E'\n' order by pg_get_triggerdef(g.oid)) v, count(*) n from t join pg_trigger g on g.tgrelid=t.oid and not g.tgisinternal),
+pol as (select 'politicas' k, string_agg(tablename||' '||policyname||' '||cmd||' '||array_to_string(roles,',')||' '||coalesce(qual,'')||' '||coalesce(with_check,''), E'\n' order by tablename, policyname) v, count(*) n from pg_policies where schemaname='public' and tablename in (select relname from t)),
+pri as (select 'permisos' k, string_agg(t.relname||' '||r||' '||p||' '||has_table_privilege(r,t.oid,p), E'\n' order by t.relname, r, p) v, count(*) filter (where has_table_privilege(r,t.oid,p)) n
+  from t, unnest(array['anon','authenticated']) r, unnest(array['select','insert','update','delete','truncate','references','trigger']) p),
+rls as (select 'rls' k, string_agg(relname||' '||relrowsecurity, E'\n' order by relname) v, count(*) filter (where relrowsecurity) n from t),
+tpl as (select 'plantillas' k, string_agg(id||year||region||name||holidays::text, E'\n' order by id) v, count(*) n from public.calendar_templates)
+select k, n, md5(v) from (select * from f union all select * from col union all select * from con union all select * from idx union all select * from trg union all select * from pol union all select * from pri union all select * from rls union all select * from tpl) z order by k;
