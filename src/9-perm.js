@@ -99,7 +99,8 @@ VIEWS.permisos=()=>{
   if(t==='registros'){
     const list=[...S.permits].sort((a,b)=>((a.segs[0]||{}).s||'').localeCompare((b.segs[0]||{}).s||''));
     const quota=S.catalog.filter(c=>c.quotaHours);
-    body=`${ui.per.editing?permForm():''}
+    body=!list.length&&!ui.per.editing?emptyBox('doc','No has registrado permisos','Los permisos no descuentan horas de vacaciones. Añade uno o consulta el catálogo.','<button type="button" class="btnp" data-act="per-new">Nuevo permiso</button><button type="button" class="btn2" data-act="per-tab" data-t="catalogo">Ver catálogo</button>')
+    :`${ui.per.editing?permForm():''}
     <section class="panel"><div class="panel-h"><div><h2>Permisos registrados</h2><p class="sub">Los permisos no consumen vacaciones ni descuentan horas de ninguna bolsa, y no generan horas de recuperación. Los días de permiso en fin de semana o festivo quedan incluidos.</p></div></div>
     ${quota.map(c=>{const used=S.permits.filter(p=>p.catalogId===c.id&&p.status!=='cancel'&&p.segs.some(g=>g.s&&yOf(g.s)===Y)).reduce((a,p)=>a+(+p.hours||0),0);return `<div class="msg" style="margin-bottom:14px"><b>${esc(c.name)}</b> en ${Y}: ${fmtH(used)} usadas de ${fmtH(c.quotaHours)} de cupo anual (${fmtH(c.quotaHours-used)} restantes).</div>`}).join('')}
     ${list.length?`<div class="scroll"><table style="min-width:860px"><thead><tr><th>Tipo</th><th>Fechas</th><th class="r">Duración</th><th>Cubre</th><th>Estado</th><th>Documentación</th><th></th></tr></thead><tbody>${list.map(p=>{const st=permitStats(p);return `<tr><td><b>${esc(p.type)}</b><div class="note" style="margin:0">${esc(p.legal)}${p.agreed&&p.agreed!==p.legal?' · reconocido: '+esc(p.agreed):''}</div></td>

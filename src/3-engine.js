@@ -35,7 +35,8 @@ const KINDS={nacional:'Nacional',autonomico:'Autonómico (Navarra)',local:'Local
 /* ============ Estado ============ */
 let S={years:{},periods:[],permits:[],calendars:{},catalog:[],log:[],meta:{}};
 const dayCache=new Map(); const tmpCals={};
-function bump(){dayCache.clear();for(const k in tmpCals)delete tmpCals[k]}
+let dataVersion=0; /* cambia con cada modificación de los datos */
+function bump(){dataVersion++;dayCache.clear();for(const k in tmpCals)delete tmpCals[k]}
 const getCal=Y=>S.calendars[Y]||(tmpCals[Y]||(tmpCals[Y]=defaultCal(Y)));
 
 /* ============ Motor de jornada ============ */

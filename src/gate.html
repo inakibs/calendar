@@ -1,32 +1,52 @@
-<div id="gate" hidden><style>#gate{--bg:#f1f0ec;--surface:#fafaf8;--text:#0b0b0b;--text2:#52514e;--muted:#7a7872;--grid:#e2e0da;--hover:#e8e6e0;--field:#fff;--ink:#0b0b0b;--inkfg:#fff;
---c7:#8dc63f;--on7:#0b0b0b;--c825:#5b8ff0;--on825:#0b0b0b;--cfe:#c00000;--onfe:#fff;--cwe:#d9d9d6;--onwe:#6b6a66;--perm:#6250d6;--or:#eb6834;--och:#a63d0f;--orbg:#f6e3d0;
---f-body:Inter,system-ui,sans-serif;--f-display:'Space Grotesk',Inter,system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #gate{--bg:#161513;--surface:#1f1e1c;--text:#f0efec;--text2:#c3c2b7;--muted:#8d8b82;--grid:#2d2c29;--hover:#2a2926;--field:#161513;--ink:#f0efec;--inkfg:#161513;--c7:#4f7a22;--on7:#f0efec;--c825:#3f67b8;--on825:#f0efec;--cfe:#a52020;--onfe:#f0efec;--cwe:#33322f;--onwe:#8d8b82;--perm:#9a8cf0;--or:#d95926;--och:#e8895a;--orbg:#3a2a1a;color-scheme:dark}}
-:root[data-theme="dark"] #gate{--bg:#161513;--surface:#1f1e1c;--text:#f0efec;--text2:#c3c2b7;--muted:#8d8b82;--grid:#2d2c29;--hover:#2a2926;--field:#161513;--ink:#f0efec;--inkfg:#161513;--c7:#4f7a22;--on7:#f0efec;--c825:#3f67b8;--on825:#f0efec;--cfe:#a52020;--onfe:#f0efec;--cwe:#33322f;--onwe:#8d8b82;--perm:#9a8cf0;--or:#d95926;--och:#e8895a;--orbg:#3a2a1a;color-scheme:dark}
-#gate *{box-sizing:border-box}
-#gate{position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--text);font:14px/1.5 var(--f-body);overflow:auto}
-#gate .split{min-height:100%}#gate svg{width:16px;height:16px;flex:none}
-#gate .split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100vh}@media(max-width:860px){#gate .split{grid-template-columns:minmax(0,1fr)}#gate .art{display:none}}#gate .art{background:linear-gradient(160deg,var(--orbg) 0%,var(--surface) 55%);border-right:1px solid var(--grid);padding:48px clamp(24px,4vw,56px);display:flex;flex-direction:column;justify-content:space-between;gap:32px}#gate .brand{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:-.02em;line-height:1.1}#gate .brand::after{content:'';display:block;width:28px;height:4px;border-radius:2px;background:var(--or);margin-top:10px}#gate .brand small{display:block;font:500 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}#gate .art h2{font-family:var(--f-display);font-weight:700;font-size:clamp(26px,3vw,38px);letter-spacing:-.03em;line-height:1.08;margin:0 0 10px;max-width:15ch;text-wrap:balance}#gate .art h2 em{font-style:normal;color:var(--och);box-shadow:inset 0 -.18em 0 var(--or)}#gate .art p{color:var(--text2);margin:0;max-width:44ch}#gate .months{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}#gate .mini h4{font:600 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--text2);margin:0 0 6px}#gate .mg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}#gate .d{aspect-ratio:1;border-radius:4px;display:grid;place-items:center;font-size:10px;font-weight:500}#gate .d.e{visibility:hidden}#gate .d.h7{background:var(--c7);color:var(--on7)}#gate .d.h825{background:var(--c825);color:var(--on825)}#gate .d.fe{background:var(--cfe);color:var(--onfe)}#gate .d.we{background:var(--cwe);color:var(--onwe)}#gate .d.mk{outline:2px dashed var(--och);outline-offset:1px}#gate .d{position:relative}#gate .d.rq::after,#gate .d.ap::after{content:'';position:absolute;left:3px;right:3px;bottom:2px;height:3px;border-radius:2px}#gate .d.rq::after{background:var(--or)}#gate .d.ap::after{background:var(--och)}#gate .legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--text2);font-size:12px}#gate .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}#gate .side{display:grid;place-items:center;padding:48px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}#gate .form{width:100%;max-width:380px}#gate .form .brand-m{display:none}@media(max-width:860px){#gate .form .brand-m{display:block;margin-bottom:28px}}#gate h1{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,4vw,36px);letter-spacing:-.03em;line-height:1.05;margin:0 0 6px}#gate .sub{color:var(--text2);margin:0 0 24px}#gate label{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:14px}#gate input{display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid var(--grid);border-radius:10px;background:var(--field);color:var(--text);font:inherit}#gate input:focus-visible,#gate button:focus-visible{outline:2px solid var(--or);outline-offset:2px}#gate button{font:inherit;font-weight:600;width:100%;padding:11px 14px;border-radius:10px;cursor:pointer;border:1px solid var(--grid);background:var(--surface);color:var(--text)}#gate button:hover{background:var(--hover)}#gate button.p{background:var(--ink);color:var(--inkfg);border-color:var(--ink)}#gate button.p:hover{opacity:.9}#gate .g{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:18px}#gate .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin-bottom:16px}#gate .or::before,#gate .or::after{content:'';flex:1;height:1px;background:var(--grid)}#gate .stack{display:grid;gap:8px}#gate .foot{color:var(--muted);font-size:12px;margin-top:20px}</style><div class="split">
-  <aside class="art" aria-hidden="true">
-    <div class="brand">Vacaciones<small>Gestor personal</small></div>
-    <div>
-      <h2>Tus horas, tus festivos, tus <em>puentes</em>.</h2>
-      <p>Saldo anual, permisos y el calendario laboral de Navarra en un solo sitio.</p>
-      <div class="months" id="mo" style="margin-top:28px"></div>
-    </div>
-    <div class="legend"><span><i style="background:var(--c825)"></i>8,25 h</span><span><i style="background:var(--c7)"></i>7 h</span><span><i style="background:var(--cfe)"></i>Festivo</span><span><i style="background:var(--cwe)"></i>Fin de semana</span><span><i style="background:var(--or)"></i>Solicitadas</span><span><i style="background:var(--och)"></i>Aprobadas</span></div>
-  </aside>
-  <main class="side">
-    <form class="form" id="gForm">
-      <div class="brand brand-m">Vacaciones<small>Gestor personal</small></div>
-      <h1>Entrar</h1>
-      <p class="sub">Acceso personal. Tus datos solo los ves tú.</p>
-      <button type="button" class="g" id="gGoogle"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2.1 5-4.4 6.5v5.4h7.1c4.2-3.8 6.5-9.5 6.5-15.9z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.4c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.6C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.4c-.4-1.3-.7-2.7-.7-4.4s.3-3 .7-4.4v-5.6H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.6z"/><path fill="#EA4335" d="M24 10.6c3.2 0 6.1 1.100 8.4 3.300l6.300-6.300C34.900 4.100 29.900 2 24 2 15.500 2 8.100 6.900 4.500 14l7.300 5.600c1.700-5.200 6.500-9 12.200-9z"/></svg>Continuar con Google</button>
-      <div class="or"><span>o con correo</span></div>
-      <label for="em">Correo<input id="em" type="email" placeholder="tu@correo.com" required autocomplete="username"></label>
-      <label for="pw">Contraseña<input id="pw" type="password"  autocomplete="current-password"></label>
-      <div class="stack"><button type="submit" class="p">Entrar</button><button type="button" id="gMagic">Enviarme un enlace de acceso</button></div><p class="foot" id="gMsg" role="status"></p>
-      
+<div id="gate" hidden>
+<style>
+#gate{position:fixed;inset:0;z-index:1000;overflow:auto;background:var(--bg);color:var(--text);font:14px/1.5 var(--f-body)}
+#gate .login{min-height:100%;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+#gate .show{background:#17150f;color:#f6f3ea;padding:44px 52px 44px max(52px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;justify-content:space-between;gap:28px;min-width:0}
+#gate .show .brand{padding:0}
+#gate .show h1{font-family:var(--f-display);font-weight:700;font-size:clamp(34px,5.2vw,68px);line-height:.98;letter-spacing:-.045em;margin:0}
+#gate .show h1 span{display:block;color:#ff8a57}
+#gate .show p{margin:14px 0 0;color:#c9c5b8;max-width:42ch}
+#gate .puente{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+#gate .puente li{border-radius:12px;padding:12px 4px;text-align:center;font:500 11px var(--f-body);color:#fff;animation:rise .5s both}
+#gate .puente b{display:block;font:700 28px var(--f-display)}
+#gate .puente .f{background:#c00000}#gate .puente .w{background:#4a4740}#gate .puente .g{background:#8dc63f;color:#0b0b0b;outline:3px dashed #f6f3ea;outline-offset:3px}
+#gate .puente li:nth-child(2){animation-delay:.06s}#gate .puente li:nth-child(3){animation-delay:.12s}#gate .puente li:nth-child(4){animation-delay:.18s}#gate .puente li:nth-child(5){animation-delay:.24s}#gate .puente li:nth-child(6){animation-delay:.3s}
+#gate .cap{font-size:12px;color:#aaa699;margin-top:16px}
+#gate .enter{display:grid;place-items:center;padding:32px max(24px,env(safe-area-inset-right,0px)) 32px 24px}
+#gate form{width:100%;max-width:360px;display:grid;gap:10px}
+#gate h2{font-size:32px;margin:0}
+#gate form>p{margin:0 0 8px;color:var(--text2)}
+#gate label{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--text2)}
+#gate input{width:100%;padding:11px 12px;border:1.5px solid var(--grid);border-radius:10px;background:var(--field);color:var(--text);font:400 16px var(--f-body)}
+#gate button{font:600 14px var(--f-body);width:100%;padding:12px 14px;border-radius:10px;cursor:pointer;border:0;background:var(--hover);color:var(--text);display:flex;justify-content:center;align-items:center;gap:10px;min-height:44px}
+#gate button:hover{filter:brightness(.96)}
+#gate button.p{background:var(--text);color:var(--bg)}
+#gate button.link{background:none}
+#gate button svg{width:16px;height:16px;flex:none}
+#gate :focus-visible{outline:2px solid #eb6834;outline-offset:2px}
+#gate .or{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:12px;margin:2px 0}#gate .or::before,#gate .or::after{content:"";flex:1;height:1px;background:var(--grid)}
+#gate .gmsg{min-height:20px;margin:4px 0 0;font-size:13px;color:var(--text2)}#gate .gmsg.bad{color:var(--bad);font-weight:600}
+@media (max-width:860px){#gate .login{display:flex;flex-direction:column}#gate .show{padding:calc(22px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 26px max(18px,env(safe-area-inset-left,0px));gap:20px;flex:none}#gate .show h1{font-size:clamp(34px,9vw,52px)}#gate .enter{padding:24px 18px 32px}}
+@media (max-width:600px){#gate .show p.lead{display:none}#gate .puente{gap:5px}#gate .puente b{font-size:20px}#gate .puente li{padding:9px 0;border-radius:9px;font-size:10px}#gate .puente .g{outline-width:2px;outline-offset:2px}}
+</style>
+<div class="login">
+  <section class="show">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#logo"/></svg><span>Vacaciones</span></div>
+    <div><h1>Pides 1 día. <span>Descansas 6.</span></h1><p class="lead">Tus horas, tus festivos y los puentes que merecen la pena, en un solo sitio.</p></div>
+    <div><ul class="puente" aria-label="Ejemplo: del 3 al 8 de diciembre de 2027"><li class="f">VIE<b>3</b>Festivo</li><li class="w">SÁB<b>4</b>Finde</li><li class="w">DOM<b>5</b>Finde</li><li class="f">LUN<b>6</b>Festivo</li><li class="g">MAR<b>7</b>Pides</li><li class="f">MIÉ<b>8</b>Festivo</li></ul><div class="cap">Diciembre de 2027 en Pamplona · 7 h de la bolsa</div></div>
+  </section>
+  <main class="enter">
+    <form id="gForm">
+      <h2>Entrar</h2>
+      <p>Tus datos solo los ves tú.</p>
+      <button type="button" class="p" id="gGoogle"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2.1 5-4.4 6.5v5.4h7.1c4.2-3.8 6.5-9.5 6.5-15.9z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.4c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.6C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.4c-.4-1.3-.7-2.7-.7-4.4s.3-3 .7-4.4v-5.6H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.6z"/><path fill="#EA4335" d="M24 10.6c3.2 0 6.1 1.100 8.4 3.300l6.300-6.300C34.900 4.100 29.900 2 24 2 15.500 2 8.100 6.900 4.500 14l7.300 5.600c1.700-5.200 6.500-9 12.200-9z"/></svg>Continuar con Google</button>
+      <div class="or">o con correo</div>
+      <label for="em">Correo<input id="em" type="email" placeholder="tu@correo.com" required autocomplete="username" inputmode="email"></label>
+      <label for="pw">Contraseña<input id="pw" type="password" required autocomplete="current-password"></label>
+      <button type="submit">Entrar</button>
+      <button type="button" class="link" id="gMagic">Enviarme un enlace de acceso</button>
+      <p class="gmsg" id="gMsg" role="status"></p>
     </form>
   </main>
 </div>

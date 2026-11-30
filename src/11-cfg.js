@@ -24,9 +24,13 @@ ACT['cfg-save-rules']=()=>{
   saveCal('Jornada configurada',`Ejercicio ${ui.year}: lunes-jueves ${fmtN(d.weekdayH)} h, viernes ${fmtN(d.fridayH)} h, víspera ${fmtN(d.eveH)} h, verano ${fmtN(d.summerH)} h (${fd(d.summerStart)} a ${fd(d.summerEnd)})`,c=>{c.rules=JSON.parse(JSON.stringify(d))});
   ui.cfg.hDraft=null;render();toast('Jornada guardada');
 };
-ACT['cfg-hist']=()=>{const c=ui.cfg,Y=ui.year;
-  if(getCal(Y).configured&&!c.confirmHist){c.confirmHist=true;render();return}
-  c.confirmHist=false;mutate('Calendario importado','Festivos y excepciones de '+Y+' desde la imagen del Excel (con fuentes BOE/BON)',['calendars'],()=>{S.calendars[Y]=histCal(Y)});toast('Calendario de '+Y+' cargado')};
+/* Plantillas compartidas: se añaden los festivos que falten, sin tocar los que ya haya */
+const tplMissing=(t,Y)=>{const have=new Set(getCal(Y).holidays.map(h=>h.d));return tplHolidays(t).filter(h=>!have.has(h.d))};
+ACT['cfg-tpl']=el=>{
+  const t=TEMPLATES.find(x=>x.id===el.dataset.id);if(!t)return;const add=tplMissing(t,ui.year);if(!add.length)return;
+  saveCal('Festivos añadidos',`${add.length} festivos de «${t.name}»`,c=>{c.holidays=[...c.holidays,...add].sort((a,b)=>a.d.localeCompare(b.d))});
+  toast(add.length+' festivos añadidos');
+};
 ACT['cfg-copy-rules']=()=>{
   const Y=ui.year,prev=S.calendars[Y-1];if(!prev){toast('No hay calendario configurado en '+(Y-1));return}
   const r=JSON.parse(JSON.stringify(prev.rules));
@@ -38,7 +42,7 @@ ACT['cfg-copy-hol']=()=>{
   const Y=ui.year,prev=S.calendars[Y-1];if(!prev){toast('No hay calendario configurado en '+(Y-1));return}
   if(!ui.cfg.confirmCopy){ui.cfg.confirmCopy=true;render();return}
   ui.cfg.confirmCopy=false;
-  saveCal('Festivos copiados',`${prev.holidays.length} festivos de ${Y-1} copiados a ${Y} con el mismo día y mes. Pendiente de revisar`,c=>{c.holidays=prev.holidays.map(h=>({d:Y+h.d.slice(4),name:h.name,kind:h.kind,note:'Copiado de '+(Y-1)+': revisar la fecha'}))});
+  saveCal('Festivos copiados',`${prev.holidays.length} festivos de ${Y-1} copiados a ${Y} con el mismo día y mes. Pendiente de revisar`,c=>{c.holidays=prev.holidays.map(h=>({d:Y+h.d.slice(4),name:h.name,kind:h.kind,note:'Copiado de '+(Y-1)+': revisar la fecha'})).filter(h=>I(P(h.d))===h.d)});
   render();toast('Festivos copiados: revisa las fechas');
 };
 ACT['hol-new']=()=>{ui.cfg.holEdit={d:'',name:'',kind:'nacional',note:'',old:null};render()};
@@ -62,6 +66,7 @@ ACT['ex-cancel']=()=>{ui.cfg.exEdit=null;render()};
 ACT['ex-save']=()=>{
   const x=ui.cfg.exEdit;if(!x.d||x.h===''){toast('Indica fecha y horas');return}
   if(yOf(x.d)!==ui.year){toast('La fecha debe ser de '+ui.year);return}
+  if(!(+x.h>=0&&+x.h<=24)){toast('Las horas deben estar entre 0 y 24');return}
   const n={d:x.d,h:+x.h,note:x.note||''};
   saveCal(x.old?'Excepción modificada':'Excepción añadida',`${fd(n.d)} · ${fmtN(n.h)} h${n.note?' · '+n.note:''}`,c=>{c.exceptions=[...c.exceptions.filter(e=>e.d!==x.old&&e.d!==n.d),n].sort((a,b)=>a.d.localeCompare(b.d))});
   ui.cfg.exEdit=null;render();
@@ -105,9 +110,9 @@ VIEWS.configuracion=()=>{
     body=`${h?`<section class="panel"><h2>${h.old?'Editar festivo':'Añadir festivo'}</h2><div class="form" style="margin-top:12px"><label class="f">Fecha<input type="date" data-f="cfg.hol.d" value="${h.d}"></label><label class="f">Nombre<input type="text" data-f="cfg.hol.name" value="${esc(h.name)}"></label>
       <label class="f">Clasificación<select data-f="cfg.hol.kind">${Object.entries(KINDS).filter(([k])=>k!=='particular').map(([k,l])=>`<option value="${k}" ${k===h.kind?'selected':''}>${l}</option>`).join('')}</select></label><label class="f">Nota<input type="text" data-f="cfg.hol.note" value="${esc(h.note||'')}"></label></div>
       <div class="actions" style="margin-top:14px"><button class="btnp" data-act="hol-save">Guardar</button><button class="btn2" data-act="hol-cancel">Cancelar</button></div></section>`:''}
-     <section class="panel"><div class="panel-h"><div><h2>Festivos de ${Y}</h2><p class="sub">Nacionales, autonómicos de Navarra, locales de Pamplona, extraordinarios y de empresa. Las fechas no se trasladan solas de un año a otro.</p></div><div class="actions"><button class="btnp sm" data-act="hol-new">Añadir festivo</button>${HISTCAL[Y]?`<button class="btn sm" data-act="cfg-hist">${c.confirmHist?'Confirmar: sustituir por el calendario de la imagen':'Cargar el calendario de la imagen del Excel'}</button>`:''}${prev?`<button class="btn sm" data-act="cfg-copy-hol">${c.confirmCopy?'Confirmar copia (revisar después)':'Copiar festivos de '+(Y-1)}</button>`:''}</div></div>
+     <section class="panel"><div class="panel-h"><div><h2>Festivos de ${Y}</h2><p class="sub">Nacionales, autonómicos de Navarra, locales de Pamplona, extraordinarios y de empresa. Las fechas no se trasladan solas de un año a otro.</p></div><div class="actions"><button class="btnp sm" data-act="hol-new">Añadir festivo</button>${TEMPLATES.filter(t=>t.year===Y&&tplMissing(t,Y).length).map(t=>`<button class="btn sm" data-act="cfg-tpl" data-id="${esc(t.id)}">Añadir festivos oficiales · ${esc(t.region)} (${tplMissing(t,Y).length})</button>`).join('')}${prev?`<button class="btn sm" data-act="cfg-copy-hol">${c.confirmCopy?'Confirmar copia (revisar después)':'Copiar festivos de '+(Y-1)}</button>`:''}</div></div>
      ${!cal.configured?`<div class="alert" style="margin-bottom:14px"><b>!</b><span>Sin festivos configurados en ${Y}. Añádelos para que el calendario y las horas sean correctos.</span></div>`:''}
-     ${cal.holidays.length?`<div class="scroll"><table style="min-width:760px"><thead><tr><th>Fecha</th><th>Festivo</th><th>Clasificación</th><th>Nota y fuente</th><th></th></tr></thead><tbody>${cal.holidays.map(h=>`<tr><td>${fdl(h.d)} ${h.d.slice(0,4)}</td><td><b>${esc(h.name)}</b></td><td>${KINDS[h.kind]||h.kind}</td><td>${esc(h.note||'')}${srcHtml(h)}</td><td><div class="actions"><button class="btn sm" data-act="hol-edit" data-d="${h.d}">Editar</button><button class="btn sm bad" data-act="hol-del" data-d="${h.d}">${c.delKey==='h'+h.d?'Confirmar':'Eliminar'}</button></div></td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">No hay festivos registrados.</p>'}</section>`;
+     ${cal.holidays.length?`<div class="scroll"><table style="min-width:760px"><thead><tr><th>Fecha</th><th>Festivo</th><th>Clasificación</th><th>Nota y fuente</th><th></th></tr></thead><tbody>${cal.holidays.map(h=>`<tr><td>${fdl(h.d)} ${h.d.slice(0,4)}</td><td><b>${esc(h.name)}</b></td><td>${esc(KINDS[h.kind]||h.kind)}</td><td>${esc(h.note||'')}${srcHtml(h)}</td><td><div class="actions"><button class="btn sm" data-act="hol-edit" data-d="${h.d}">Editar</button><button class="btn sm bad" data-act="hol-del" data-d="${h.d}">${c.delKey==='h'+h.d?'Confirmar':'Eliminar'}</button></div></td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">No hay festivos registrados.</p>'}</section>`;
   }else if(c.tab==='excepciones'){
     const x=c.exEdit;
     body=`${x?`<section class="panel"><h2>${x.old?'Editar excepción':'Nueva excepción de jornada'}</h2><div class="form" style="margin-top:12px"><label class="f">Fecha<input type="date" data-f="cfg.ex.d" value="${x.d}"></label><label class="f">Horas de ese día<input type="number" step="0.25" min="0" max="24" data-f="cfg.ex.h" value="${x.h}"></label><label class="f full">Motivo<input type="text" data-f="cfg.ex.note" value="${esc(x.note||'')}"></label></div>
