@@ -56,6 +56,15 @@ function runTests(){
       return{ok:near(R.total,197)&&near(R.sumH,40)&&near(R.final,157),detail:'inicial '+fmtN(R.total)+' · periodos '+fmtN(R.sumH)+' · final '+fmtN(R.final)}});
     T('Solo se guarda lo que cambia',()=>{fresh();S.periods=[per({id:'a'}),per({id:'b'})];const a=clone(S);S.periods=[{...S.periods[0],desc:'x'},per({id:'c'})];
       const c=diffState(a,clone(S));return{ok:Object.keys(c).join()==='periods'&&c.periods.upsert.map(p=>p.id).join()==='a,c'&&c.periods.delete.join()==='b'&&!Object.keys(diffState(a,a)).length,detail:Object.keys(c).join()}});
+    const viejo=id=>({id,url:'',verified:'2026-11-24',notes:'',quotaHours:null,...CAT_ANTERIOR[id]});
+    const cuenta=(...c)=>({...emptyState(),catalog:[...c,CATALOG0().find(x=>x.id==='otro')],permits:[{id:'p1',catalogId:'fallecimiento-nuclear',type:'Tipo apuntado',agreed:'4 días laborables',segs:[]}],meta:{rev:{fallecimiento:{state:'ok'},matrimonio:{state:'ok'}}}});
+    T('Duelo desde el 26/11/2026: 10 días laborables el entorno cercano; 3, o 5 con desplazamiento, el resto',()=>{const n=(k,v)=>dueloRule('2026-11-26',k,v).n;return{ok:n('cercano')===10&&n('cercano',true)===10&&n('resto')===3&&n('resto',true)===5&&dueloRule('2026-11-26','',false)===null&&dueloRule('2027-03-01','resto').unit==='laborable'}});
+    T('Un fallecimiento anterior al 26/11/2026 conserva las reglas de entonces',()=>{const r=(k,v)=>dueloRule('2026-11-25',k,v);return{ok:r('cercano').n===4&&r('resto').n===2&&r('resto',true).n===4&&!r('resto').nueva}});
+    T('Catálogo: el duelo queda en una sola entrada y los permisos registrados siguen enlazados',()=>{const st=cuenta(viejo('fallecimiento'),viejo('fallecimiento-nuclear'));upgradeCatalog(st);const ids=st.catalog.map(c=>c.id),p=st.permits[0];
+      return{ok:ids.join()==='fallecimiento,ayuda-morir,otro'&&st.catalog[0].norma===RDL42_FROM&&p.catalogId==='fallecimiento'&&p.kin==='cercano'&&p.type==='Tipo apuntado'&&p.agreed==='4 días laborables'&&!st.meta.rev.fallecimiento&&!!st.meta.rev.matrimonio&&st.meta.catRev===CAT_REV,detail:ids.join()}});
+    T('Catálogo: se actualiza una sola vez y no devuelve lo que se haya borrado',()=>{const st=cuenta(viejo('fallecimiento'));st.meta.imported={};upgradeCatalog(st);st.catalog=st.catalog.filter(c=>c.id!=='ayuda-morir'&&c.id!=='sinsueldo');const a=stable(st);const r=upgradeCatalog(st);return{ok:r.length===0&&stable(st)===a}});
+    T('Catálogo: lo editado a mano no se sobrescribe hasta que se pide',()=>{const st=cuenta({...viejo('fallecimiento'),dur:'6 días'},viejo('fallecimiento-nuclear'));upgradeCatalog(st);const igual=st.catalog[0].dur==='6 días'&&st.catalog.some(c=>c.id==='fallecimiento-nuclear')&&st.permits[0].catalogId==='fallecimiento-nuclear'&&dueloPendiente(st);unifyDuelo(st);return{ok:igual&&!dueloPendiente(st)&&st.permits[0].catalogId==='fallecimiento'}});
+    T('El catálogo inicial no repite conceptos y ya está al día',()=>{const ids=[...CATALOG0(),...NEW_CATALOG()].map(c=>c.id);const st={...emptyState(),catalog:CATALOG0(),meta:{}},a=stable(st.catalog);upgradeCatalog(st);return{ok:new Set(ids).size===ids.length&&!ids.includes('fallecimiento-nuclear')&&stable(st.catalog)===a}});
   }finally{S=sS;window.__TODAY=sT;bump()}
   return res;
 }
@@ -108,7 +117,7 @@ function checkBackup(d){
   if(!list(d.periods,p=>!!p.id&&id(p.id)&&day(p.s)&&day(p.e)&&id(p.status)&&id(p.hoursMode)&&id(p.bag)&&day(p.reqDate)&&day(p.apprDate)&&num(p.perDayH)&&num(p.fixedHours)))return'periodos';
   const sin=d.periods.find(p=>!Object.prototype.hasOwnProperty.call(d.years,String(p.year)));
   if(sin)return'hay periodos de un ejercicio ('+sin.year+') que no está en la copia';
-  if(!opt(d.permits)&&!list(d.permits,p=>!!p.id&&id(p.id)&&id(p.status)&&id(p.catalogId)&&(opt(p.segs)||list(p.segs,g=>day(g.s)&&day(g.e)))))return'permisos';
+  if(!opt(d.permits)&&!list(d.permits,p=>!!p.id&&id(p.id)&&id(p.status)&&id(p.catalogId)&&id(p.kin)&&day(p.factDate)&&(opt(p.segs)||list(p.segs,g=>day(g.s)&&day(g.e)))))return'permisos';
   if(!opt(d.calendars)&&!(obj(d.calendars)&&Object.entries(d.calendars).every(([y,c])=>/^\d{4}$/.test(y)&&obj(c)&&list(c.holidays,h=>day(h.d)&&id(h.kind))&&list(c.exceptions,x=>day(x.d)&&num(x.h))&&obj(c.rules)&&Object.values(c.rules).every(v=>typeof v!=='string'||id(v)))))return'calendarios';
   if(!opt(d.catalog)&&!list(d.catalog,c=>!!c.id&&id(c.id)&&id(c.unit)&&num(c.quotaHours)))return'catálogo';
   if(!opt(d.log)&&!list(d.log,l=>typeof l.t==='string'))return'registro';
@@ -124,7 +133,8 @@ document.addEventListener('change',e=>{
 const allKeys=d=>{const o=emptyState();Object.keys(d).forEach(k=>{if(d[k]!==undefined&&d[k]!==null)o[k]=d[k]});return o};
 ACT['restore-go']=async()=>{
   if(!staged)return;ui.hist.msg='Restaurando…';ui.hist.staged=false;render();
-  const err=await replaceState(allKeys(staged),'Copia restaurada','Datos restaurados desde un archivo JSON');
+  const next=allKeys(staged);upgradeCatalog(next);
+  const err=await replaceState(next,'Copia restaurada','Datos restaurados desde un archivo JSON');
   staged=null;ui.hist.msg=err||'Copia restaurada.';ui.opt.res=null;ui.cfg.hDraft=ui.cfg.yDraft=null;setYear(pickYear());render();
 };
 ACT['recover']=async()=>{
@@ -133,7 +143,8 @@ ACT['recover']=async()=>{
   if(!b){toast('No hay copia automática');return}
   if(ui.hist.confirm!=='recover'){ui.hist.confirm='recover';ui.hist.msg='Copia automática del '+b.t.slice(0,16).replace('T',' ')+' (UTC). Pulsa de nuevo para recuperarla.';render();return}
   ui.hist.confirm=null;
-  const err=await replaceState(allKeys(JSON.parse(b.json)),'Copia automática recuperada',b.t);
+  const next=allKeys(JSON.parse(b.json));upgradeCatalog(next);
+  const err=await replaceState(next,'Copia automática recuperada',b.t);
   ui.hist.msg=err||'Copia recuperada.';ui.opt.res=null;ui.cfg.hDraft=ui.cfg.yDraft=null;setYear(pickYear());render();
 };
 /* ============ Histórico ============ */
@@ -163,6 +174,13 @@ VIEWS.historico=()=>{
 };
 
 /* ============ Arranque ============ */
+/* Pone el catálogo de la cuenta al día. Antes guarda una copia; si no puede, lo deja para la próxima vez. */
+async function updateCatalog(){
+  if(!needsCatalogUpgrade(S)||!await autoBackup())return;
+  const hechos=upgradeCatalog(S);bump();
+  logAct('Catálogo de permisos actualizado',hechos.join('. ')||'Sin cambios');save();
+  if(hechos.length)toast('Catálogo de permisos actualizado: revísalo en Permisos');
+}
 async function boot(){
   try{
     const v=location.hash.slice(1);if(VIEWS[v])ui.view=v;
@@ -174,7 +192,7 @@ async function boot(){
       loadState='ok';setSave('Guardado');
     }catch(e){loadState='error';loadError=e.message||String(e);setSave('Sin cargar',true);render();return}
     bump();
-    if(S.meta.imported){const nc=migrateCatalog(S);if(nc.length){logAct('Importación','Permisos del convenio añadidos al catálogo: '+nc.join(', '));save()}}
+    await updateCatalog();
     setYear(pickYear());ui.opt.permitId=(S.permits[0]||{}).id||null;
     render();
   }catch(e){const v=document.getElementById('view');if(v)v.innerHTML='<p class="sub"><b>Error al iniciar:</b> '+String(e&&e.message||e).replace(/</g,'&lt;')+'</p>';console.error(e)}
