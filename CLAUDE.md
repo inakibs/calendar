@@ -18,6 +18,8 @@ App multiusuario (UI en español) para horas de vacaciones (bolsa anual + arrast
 - El optimizador nunca aplica propuestas solo: el usuario las añade.
 - Festivos, fines de semana y permisos no consumen horas: nunca se marcan como días a pedir. Las reducciones de jornada del plan sí se marcan, con sus horas.
 - No trasladar automáticamente festivos de 2027 a otros años.
+- Catálogo de permisos: una entrada por concepto, con Estatuto (`4-data.js`) y convenio (`CONV_PERMITS`); no duplicar entradas. Las reglas dependen de la fecha del hecho. Para cambiar el catálogo oficial, subir `CAT_REV` y ampliar `upgradeCatalog`: nunca sobrescribir lo editado a mano ni cambiar permisos ya registrados.
+- El RDL 42/2026 está pendiente de convalidación: si se convalida o se deroga, actualizar catálogo y avisos.
 
 ## Datos y seguridad
 - Solo claves públicas (publishable/anon) en el cliente. Nunca `service_role`.

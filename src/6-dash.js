@@ -24,7 +24,7 @@ ACT['new-year']=()=>{
   ui.nuevo=null;setYear(Y);ui.view='dashboard';
   mutate('Ejercicio creado',`${Y}: ${fmtN(+d.a)} h asignadas y ${fmtN(+d.c||0)} h de arrastre${t?' · '+t.name:''}`,['years'],()=>{
     S.years[Y]={a:+d.a,c:+d.c||0,start:Y+'-01-01',end:Y+'-12-31',genMethod:'prop',consume:'oldest',carryExpiry:null,xl:null,issues:[]};
-    if(!S.catalog.length)S.catalog=CATALOG0();
+    if(!S.catalog.length){S.catalog=CATALOG0();S.meta={...S.meta,catRev:CAT_REV}}
     if(t)S.calendars[Y]={...defaultCal(Y),configured:true,holidays:tplHolidays(t)}});
   history.replaceState(null,'','#dashboard');
 };
