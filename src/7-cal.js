@@ -4,15 +4,15 @@ const srcHtml=h=>{const l=srcList(h);return l.length?`<div class="note" style="m
 function dayCell(iso,big,o){
   o=o||{};
   const inf=dayInfo(iso),pm=permitAt(iso),vc=vacAt(iso),t=todayIso();
-  const sel=(o.sel||ui.cal.sel).includes(iso),act=o.act||'day',mk=o.mark&&o.mark[iso]||'';
+  const sel=(o.sel||ui.cal.sel).includes(iso),act=o.act||'day',mk=o.mark&&o.mark[iso]||'',red=o.reduce&&o.reduce[iso]||0;
   let bars='';
   if(vc||pm){
     const vcls=vc?(vc.confirmed&&iso<t?'bd':vc.status==='appr'||vc.status==='done'?'ba':vc.status==='req'?'bq':'bp'):'';
     bars=`<span class="bar">${vc?`<i class="${vcls}"></i>`:''}${pm?'<i class="bm"></i>':''}</span>`;
   }
-  const title=`${fdl(iso)} · ${fmtN(inf.h)} h · ${inf.label}${inf.hol&&inf.hol.note?' · '+inf.hol.note:''}${srcList(inf.hol).length?' · Fuente: '+srcList(inf.hol).map(x=>x.t).join(' / '):''}${mk?' · '+(o.markLabel||'propuesta'):''}${vc?' · vacaciones '+(STATUS[vc.status]||''):''}${pm?' · permiso':''}`;
+  const title=`${fdl(iso)} · ${fmtN(inf.h)} h · ${inf.label}${inf.hol&&inf.hol.note?' · '+inf.hol.note:''}${srcList(inf.hol).length?' · Fuente: '+srcList(inf.hol).map(x=>x.t).join(' / '):''}${mk?' · '+(o.markLabel||'propuesta')+(red?': reducir '+fmtN(red)+' h':''):''}${vc?' · vacaciones '+(STATUS[vc.status]||''):''}${pm?' · permiso':''}`;
   const hol=inf.hol?inf.hol.name:'';
-  return `<button type="button" class="day c-${inf.type}${iso===t?' today':''}${sel?' sel':''}${mk?' mk':''}" data-act="${act}" data-d="${iso}" title="${esc(title)}" aria-label="${esc(title)}" aria-pressed="${sel}">${+iso.slice(8)}${big?`<small>${inf.type==='we'&&!hol?'':fmtN(inf.h)+' h'}${hol?'<br>'+esc(hol):''}</small>`:''}${bars}</button>`;
+  return `<button type="button" class="day c-${inf.type}${iso===t?' today':''}${sel?' sel':''}${mk?' mk':''}${red?' red':''}" data-act="${act}" data-d="${iso}" title="${esc(title)}" aria-label="${esc(title)}" aria-pressed="${sel}">${+iso.slice(8)}${red?`<span class="rh">−${fmtN(red)} h</span>`:''}${big?`<small>${inf.type==='we'&&!hol?'':fmtN(inf.h)+' h'}${hol?'<span class="hn"><br>'+esc(hol)+'</span>':''}</small>`:''}${bars}</button>`;
 }
 function monthHtml(Y,m,big,o){
   const first=`${Y}-${String(m+1).padStart(2,'0')}-01`,n=new Date(Date.UTC(Y,m+1,0)).getUTCDate(),off=wdOf(first);
@@ -34,7 +34,7 @@ function dayPanel(){
     return `<div class="panel"><div class="eyebrow">Detalle del día</div><h3 style="font-size:18px">${DIAS[inf.wd]} ${dt.getUTCDate()} de ${MESF[dt.getUTCMonth()]} de ${dt.getUTCFullYear()}</h3>
     <dl><dt>Jornada</dt><dd><b>${fmtN(inf.h)} h</b> · ${inf.type==='fest'?'Festivo':inf.type==='we'?'Sin jornada':inf.type==='h825'?'Jornada de 8,25 h':inf.type==='h7'?'Jornada de 7 h':'Jornada especial'}</dd>
     <dt>Regla</dt><dd>${esc(inf.label)}${inf.others.length?`<div class="note" style="margin:2px 0 0">También coincide: ${esc(inf.others.join(', '))}. Prevalece por prioridad.</div>`:''}</dd>
-    ${inf.hol?`<dt>Festivo</dt><dd><b>${esc(inf.hol.name)}</b> · ${KINDS[inf.hol.kind]||inf.hol.kind}${inf.hol.note?`<div class="note" style="margin:2px 0 0">${esc(inf.hol.note)}</div>`:''}${srcHtml(inf.hol)}</dd>`:''}
+    ${inf.hol?`<dt>Festivo</dt><dd><b>${esc(inf.hol.name)}</b> · ${esc(KINDS[inf.hol.kind]||inf.hol.kind)}${inf.hol.note?`<div class="note" style="margin:2px 0 0">${esc(inf.hol.note)}</div>`:''}${srcHtml(inf.hol)}</dd>`:''}
     <dt>Vacaciones</dt><dd>${vc?`${esc(vc.desc||'Periodo')} · ${fd(vc.s)}→${fd(vc.e)} · ${statusOf(vc)[1]}`:'—'}</dd>
     <dt>Permiso</dt><dd>${pm?esc(pm.type):'—'}</dd>
     <dt>Si fuese vacaciones</dt><dd><b>${fmtN(effH(d))} h</b>${pm?' (cubierto por permiso)':''}${vc?' (ya incluido en un periodo)':''}</dd></dl>
@@ -47,14 +47,14 @@ function dayPanel(){
 }
 VIEWS.calendario=()=>{
   const Y=ui.year,c=ui.cal,cal=getCal(Y);
-  const nav=c.mode==='month'?`<button class="btn sm" data-act="cal-m" data-n="-1" aria-label="Mes anterior">‹</button><b style="min-width:110px;text-align:center">${MESF[c.month]} ${Y}</b><button class="btn sm" data-act="cal-m" data-n="1" aria-label="Mes siguiente">›</button>`:'';
+  const nav=c.mode==='month'?`<span class="mnav"><button class="btn sm" data-act="cal-m" data-n="-1" aria-label="Mes anterior">‹</button><b style="min-width:110px;text-align:center">${MESF[c.month]} ${Y}</b><button class="btn sm" data-act="cal-m" data-n="1" aria-label="Mes siguiente">›</button></span>`:'';
   return head('Calendario',cal.configured?'Calendario laboral configurado':'Calendario sin configurar',
    `<div class="tabs" style="margin:0"><button data-act="cal-mode" data-m="year" aria-pressed="${c.mode==='year'}">Año</button><button data-act="cal-mode" data-m="month" aria-pressed="${c.mode==='month'}">Mes</button></div>`)+
   `<section><div class="legcal"><span><i style="background:var(--c825)"></i>8,25 h</span><span><i style="background:var(--c7)"></i>7 h</span><span><i style="background:var(--cfe)"></i>Festivo</span><span><i style="background:var(--cwe)"></i>Fin de semana</span>
    <span><i class="b bp"></i>Vacaciones planificadas</span><span><i class="b bq"></i>Solicitadas</span><span><i class="b ba"></i>Aprobadas</span><span><i class="b bd"></i>Disfrutadas</span><span><i class="b bm"></i>Permiso</span></div>
    <div class="actions" style="margin-bottom:16px"><label class="ck"><input type="checkbox" data-f="cal.range" ${c.range?'checked':''}> Modo rango (pulsa inicio y fin)</label>${nav}</div>
    ${!cal.configured?`<div class="alert" style="margin-bottom:16px"><b>!</b><span>El calendario de ${Y} no está configurado: se aplican las reglas base sin festivos. <a href="#configuracion" data-v="configuracion">Configurar</a></span></div>`:''}
-   <div class="calwrap"><div class="months ${c.mode==='month'?'big':''}">${c.mode==='month'?monthHtml(Y,c.month,true):Array.from({length:12},(_,m)=>monthHtml(Y,m,false)).join('')}</div><div class="sidepanel">${dayPanel()}</div></div></section>`;
+   <div class="calwrap"><div class="months ${c.mode==='month'?'big':''}">${c.mode==='month'?monthHtml(Y,c.month,true):Array.from({length:12},(_,m)=>monthHtml(Y,m,false)).join('')}</div><div class="sidepanel${ui.cal.sel.length?' has-sel':''}">${dayPanel()}</div></div></section>`;
 };
 FIELD.cal=(k,v)=>{ui.cal[k]=v;ui.cal.anchor=null};
 ACT['cal-mode']=el=>{ui.cal.mode=el.dataset.m;render()};

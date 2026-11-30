@@ -8,7 +8,7 @@ function runOpt(){ui.opt.res=optimize(optParams())}
 function planCalc(R){
   const o=ui.opt,p=optParams(),avail=Math.max(0,R?R.final:0),auto=o.budget===''||o.budget==null,b=auto?avail:Math.max(0,+o.budget||0);
   const adj=o.adj===false?0:(o.adjH===''||o.adjH==null?2:+o.adjH),L=auto&&R?R.carryLost||0:0,E=R&&R.cfg?R.cfg.carryExpiry:null,fx=o.fixed||[];
-  const key=[ui.year,b,L,E,JSON.stringify(fx),adj,o.mode,p.minRest,p.maxDays,p.minWk,p.gapMin,p.max825,p.onlyFull,p.maxHours,p.from,p.to,JSON.stringify(S.periods.map(x=>x.s+x.e+x.status+x.hoursMode)),JSON.stringify(S.permits.map(x=>x.s+x.e))].join('|');
+  const key=[ui.year,b,L,E,JSON.stringify(fx),adj,o.mode,p.minRest,p.maxDays,p.minWk,p.gapMin,p.max825,p.onlyFull,p.maxHours,p.from,p.to,dataVersion,todayIso()].join('|');
   if(o.planKey!==key){o.planKey=key;o.plan=(o.mode==='max'?optimizePlan:planPrio)({...p},b,{fixed:fx,L,E,adj})}
   return{plan:o.plan,avail,budget:b,L,E};
 }
@@ -24,7 +24,7 @@ function gapsPanel(plan){
 }
 function planSection(R){
   const {plan,avail,budget,L,E}=planCalc(R),o=ui.opt,Y=ui.year,t=todayIso(),fx=o.fixed||[],p=optParams();
-  const bl=plan.blocks,tot=plan.budget!=null?plan.budget:budget,left=tot-plan.hours-(plan.adjHours||0);
+  const bl=plan.blocks,adjN=(plan.adjust||[]).length,tot=plan.budget!=null?plan.budget:budget,left=tot-plan.hours-(plan.adjHours||0);
   const tierLab=r=>r.tier===0?'<span class="pill">Fijo</span>':r.tier===1?'<span class="pill done">1 · Hueco entre festivos</span>':r.tier===2?'<span class="pill plan">2 · Junto a festivo / fin de semana</span>':'';
   const adv=`<details class="adv" ${o.advOpen?'open':''}><summary>Filtros avanzados</summary><div class="form" style="margin-top:12px">
     <label class="f">Modo<select data-f="opt.mode"><option value="prio" ${o.mode!=='max'?'selected':''}>Por prioridades (7 h primero)</option><option value="max" ${o.mode==='max'?'selected':''}>Máximo de días de descanso</option></select></label>
@@ -49,15 +49,16 @@ function planSection(R){
    ${fx.length?`<div class="actions" style="margin-bottom:12px">${fx.map((f,i)=>`<span class="pill">${fd(f.s)}${f.e===f.s?'':' → '+fd(f.e)} <button class="btn sm" data-act="opt-unfix" data-i="${i}" aria-label="Quitar tramo fijo">Quitar</button></span>`).join('')}</div>`:''}
    ${adv}
    <div style="margin-top:18px"></div>
-   ${bl.length?`<div class="scroll"><table style="min-width:860px"><thead><tr><th>#</th><th>Vacaciones</th><th class="r">Horas</th><th>Descanso seguido</th><th class="r">Días</th><th class="r">Acumulado</th><th class="r">Quedan</th><th></th></tr></thead><tbody>${bl.map((r,i)=>`<tr><td>${i+1}</td><td>${tierLab(r)}<div><b>${fdl(r.vs)}${r.vs===r.ve?'':' → '+fdl(r.ve)}</b></div><div class="note" style="margin:0">${r.wk} día(s) laborable(s) · ${fmtN(r.hours/r.wk)} h/día</div></td><td class="r">${fmtN(r.hours)}</td><td>${fdl(r.bs)} → ${fdl(r.be)}</td><td class="r"><b>${r.rest}</b></td><td class="r">${fmtN(r.acc)}</td><td class="r">${fmtN(r.left)}</td><td><div class="actions"><button class="btn sm" data-act="opt-add" data-s="${r.vs}" data-e="${r.ve}">Añadir</button><button class="btn2 sm" data-act="opt-pick" data-s="${r.vs}" data-e="${r.ve}">Ver</button></div></td></tr>`).join('')}
-    <tr><td></td><td><b>Total</b></td><td class="r"><b>${fmtN(plan.hours)}</b></td><td>${bl.length} tramos</td><td class="r"><b>${plan.rest}</b></td><td></td><td class="r"><b>${fmtN(tot-plan.hours)}</b></td><td></td></tr></tbody></table></div>
-    ${plan.adjust&&plan.adjust.length?`<h3 style="margin:18px 0 6px;font-size:15px">3 · Reducción de jornada: ${fmtH(plan.adjHours)}</h3><p class="sub" style="margin:0 0 8px">No llegan para otro día completo, así que se piden unas horas en días de 8,25 h justo antes de cada tramo (salir antes).</p><div class="scroll"><table style="min-width:520px"><thead><tr><th>Día</th><th class="r">Horas a pedir</th><th class="r">Jornada ese día</th><th>Antes de</th></tr></thead><tbody>${plan.adjust.map(a=>`<tr><td><b>${fdl(a.d)}</b></td><td class="r">${fmtN(a.h)}</td><td class="r">${fmtN(a.jor)} h</td><td>${fd(a.before)}${a.hol?' (festivo)':''}</td></tr>`).join('')}</tbody></table></div>`:''}
+   ${bl.length||adjN?`${bl.length?`<div class="scroll"><table style="min-width:860px"><thead><tr><th>#</th><th>Vacaciones</th><th class="r">Horas</th><th>Descanso seguido</th><th class="r">Días</th><th class="r">Acumulado</th><th class="r">Quedan</th><th></th></tr></thead><tbody>${bl.map((r,i)=>`<tr><td>${i+1}</td><td>${tierLab(r)}<div><b>${fdl(r.vs)}${r.vs===r.ve?'':' → '+fdl(r.ve)}</b></div><div class="note" style="margin:0">${r.wk} día(s) laborable(s) · ${fmtN(r.hours/r.wk)} h/día</div></td><td class="r">${fmtN(r.hours)}</td><td>${fdl(r.bs)} → ${fdl(r.be)}</td><td class="r"><b>${r.rest}</b></td><td class="r">${fmtN(r.acc)}</td><td class="r">${fmtN(r.left)}</td><td><div class="actions"><button class="btn sm" data-act="opt-add" data-s="${r.vs}" data-e="${r.ve}">Añadir</button><button class="btn2 sm" data-act="opt-pick" data-s="${r.vs}" data-e="${r.ve}">Ver</button></div></td></tr>`).join('')}
+    <tr><td></td><td><b>Total</b></td><td class="r"><b>${fmtN(plan.hours)}</b></td><td>${bl.length} tramos</td><td class="r"><b>${plan.rest}</b></td><td></td><td class="r"><b>${fmtN(tot-plan.hours)}</b></td><td></td></tr></tbody></table></div>`:''}
+    ${plan.adjust&&plan.adjust.length?`<h3 style="margin:18px 0 6px;font-size:15px">3 · Reducción de jornada: ${fmtH(plan.adjHours)}</h3><p class="sub" style="margin:0 0 8px">No llegan para otro día completo, así que se piden unas horas en días de 8,25 h justo antes de un festivo o de un tramo (salir antes).</p><div class="scroll"><table style="min-width:520px"><thead><tr><th>Día</th><th class="r">Horas a pedir</th><th class="r">Jornada ese día</th><th>Antes de</th></tr></thead><tbody>${plan.adjust.map(a=>`<tr><td><b>${fdl(a.d)}</b></td><td class="r">${fmtN(a.h)}</td><td class="r">${fmtN(a.jor)} h</td><td>${fd(a.before)}${a.hol?' (festivo)':''}</td></tr>`).join('')}</tbody></table></div>`:''}
     <div class="actions" style="margin-top:14px"><button class="btnp" data-act="opt-plan-add">Añadir el plan completo como planificado</button></div>
-    ${gapsPanel(plan)}
-    <p class="note">«Días» son los días seguidos de descanso que consigues en cada tramo (con fines de semana y festivos contiguos; no se cuentan los que ya tienes como vacaciones o permiso).</p>`
-   :`<p class="sub">${budget<=0?'No quedan horas por repartir en este ejercicio.':'Ningún tramo cumple los filtros desde hoy. Baja el mínimo de días o amplía las fechas.'}</p>`}</section>`;
+    ${bl.length?`${gapsPanel(plan)}
+    <p class="note">«Días» son los días seguidos de descanso que consigues en cada tramo (con fines de semana y festivos contiguos; no se cuentan los que ya tienes como vacaciones o permiso).</p>`:''}`
+   :budget<=0?emptyBox('spark','No quedan horas por repartir','Ya tienes comprometidas todas las horas de este ejercicio.',`${S.years[Y+1]?`<button type="button" class="btnp" data-act="year" data-y="${Y+1}">Ir a ${Y+1}</button>`:''}<a class="btn2" href="#vacaciones" data-v="vacaciones">Revisar periodos</a>`)
+   :emptyBox('spark','Sin propuestas con estos filtros','Ningún tramo cumple los filtros desde hoy. Baja el mínimo de días o amplía las fechas.')}</section>`;
 }
-ACT['opt-plan-add']=()=>{const {plan}=planCalc(compute(ui.year));if(plan.blocks.length)planPeriods([...plan.blocks.map(r=>({s:r.vs,e:r.ve})),...(plan.adjust||[]).map(a=>({s:a.d,e:a.d,perDayH:a.h}))],'Plan del optimizador')};
+ACT['opt-plan-add']=()=>{const {plan}=planCalc(compute(ui.year));if(plan.blocks.length||(plan.adjust||[]).length)planPeriods([...plan.blocks.map(r=>({s:r.vs,e:r.ve})),...(plan.adjust||[]).map(a=>({s:a.d,e:a.d,perDayH:a.h}))],'Plan del optimizador')};
 FIELD.opt=(k,v,el,et)=>{
   if(['budget','minWk','maxDays','fixS','fixE','adjH','max825','onlyFull','mode','minRest','from','to','gapMin'].includes(k)){ui.opt[k]=v;if(k!=='maxDays')ui.opt.res=ui.opt.res;if(et==='change'){ui.opt.res=null;const sc=window.scrollY;render();window.scrollTo(0,sc)}return}
   if(k==='perDayMode'){ui.opt.perDay=v==='1'?(+ui.opt.perDay||4):0;const sc=window.scrollY;render();window.scrollTo(0,sc);return}
@@ -99,7 +100,7 @@ function optRest(sel,partial){
 }
 function optSelPanel(R){
   const sel=[...ui.opt.sel].sort();
-  if(!sel.length)return `<div class="panel"><h3>Elige las fechas</h3><p class="sub">Pulsa el primer día y después el último para seleccionar el rango, o con Mayús pulsa el último directamente. Los tramos con borde discontinuo son el plan óptimo de arriba.</p></div>`;
+  if(!sel.length)return `<div class="panel"><h3>Elige las fechas</h3><p class="sub">Pulsa el primer día y después el último para seleccionar el rango, o con Mayús pulsa el último directamente. Los días con borde discontinuo son los que habría que pedir según el plan de arriba.</p></div>`;
   const s=sel[0],e=sel[sel.length-1],days=listDays(s,e);
   const pdh=+ui.opt.perDay||0,d={year:S.years[yOf(s)]?yOf(s):ui.year,s,e,status:'plan',hoursMode:pdh>0?'perday':'calc',perDayH:pdh,desc:'',confirmed:false,fixedHours:0};
   const v=validatePeriod(d),lab=days.filter(x=>effH(x)>0).length,hrs=days.reduce((t,x)=>t+dayH(d,x),0),rb=optRest(sel,pdh>0),final=R?R.final:0;
@@ -113,14 +114,21 @@ function optSelPanel(R){
    <div class="actions" style="margin-top:12px"><button class="btnp sm" data-act="opt-cal-add" ${v.errors.length||one?'disabled':''}>Añadir como planificado</button><button class="btn2 sm" data-act="opt-cal-vac" ${one?'disabled':''}>Abrir en Vacaciones</button><button class="btn sm" data-act="opt-cal-clear">Limpiar</button></div>
    <p class="note" style="margin:10px 0 0">No se guarda nada hasta que pulses «Añadir como planificado».</p></div>`;
 }
+/* Días del plan que de verdad hay que pedir: solo los que consumen horas (ni festivos, ni fines de semana, ni permisos). Las reducciones llevan además sus horas. */
+function planMarks(plan){
+  const mark={},reduce={};
+  const pide=d=>{if(permitAt(d))return false;const v=vacAt(d);return !(v&&v.hoursMode!=='perday')&&dayInfo(d).h>0};
+  plan.blocks.forEach(r=>listDays(r.vs,r.ve).forEach(d=>{if(pide(d))mark[d]=1}));
+  (plan.adjust||[]).forEach(a=>{if(pide(a.d)){mark[a.d]=1;reduce[a.d]=a.h}});
+  return{mark,reduce};
+}
 function optCalendar(R,res){
-  const mark={};planCalc(R).plan.blocks.forEach(r=>listDays(r.vs,r.ve).forEach(d=>mark[d]=1));
-  const o={sel:ui.opt.sel,act:'opt-day',mark,markLabel:'plan del optimizador'},Y=ui.year,cal=getCal(Y);
+  const o={sel:ui.opt.sel,act:'opt-day',...planMarks(planCalc(R).plan),markLabel:'a pedir según el plan'},Y=ui.year,cal=getCal(Y);
   return `<section class="panel"><div class="panel-h"><div><h2>Elegir fechas en el calendario</h2><p class="sub">Mismo calendario y colores que en Calendario. Selecciona un rango y mira al momento horas, descanso seguido y saldo.</p></div></div>
    <div class="legcal"><span><i style="background:var(--c825)"></i>8,25 h</span><span><i style="background:var(--c7)"></i>7 h</span><span><i style="background:var(--cfe)"></i>Festivo</span><span><i style="background:var(--cwe)"></i>Fin de semana</span>
-   <span><i class="b bp"></i>Vacaciones planificadas</span><span><i class="b bq"></i>Solicitadas</span><span><i class="b ba"></i>Aprobadas</span><span><i class="b bd"></i>Disfrutadas</span><span><i class="b bm"></i>Permiso</span><span><i class="mkl"></i>Plan del optimizador</span></div>
+   <span><i class="b bp"></i>Vacaciones planificadas</span><span><i class="b bq"></i>Solicitadas</span><span><i class="b ba"></i>Aprobadas</span><span><i class="b bd"></i>Disfrutadas</span><span><i class="b bm"></i>Permiso</span><span><i class="mkl"></i>Horas que tienes que pedir (media casilla: reducción de jornada)</span></div>
    ${!cal.configured?`<div class="alert" style="margin-bottom:16px"><b>!</b><span>El calendario de ${Y} no está configurado: se aplican las reglas base sin festivos.</span></div>`:''}
-   <div class="calwrap"><div class="months">${Array.from({length:12},(_,m)=>monthHtml(Y,m,false,o)).join('')}</div><div class="sidepanel">${optSelPanel(R)}</div></div></section>`;
+   <div class="calwrap"><div class="months">${Array.from({length:12},(_,m)=>monthHtml(Y,m,false,o)).join('')}</div><div class="sidepanel${ui.opt.sel.length?' has-sel':''}">${optSelPanel(R)}</div></div></section>`;
 }
 ACT['opt-day']=(el,e)=>{
   const d=el.dataset.d,o=ui.opt;

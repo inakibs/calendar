@@ -1,18 +1,37 @@
-/* ============ Onboarding ============ */
-VIEWS.onboarding=()=>`<header class="top"><div><div class="eyebrow">Sin datos</div><h1>Gestor de Vacaciones</h1></div></header>
-<section class="panel"><h2>Empieza importando tu Excel</h2>
-<p class="sub">Aún no hay datos guardados. Puedes cargar los datos extraídos de <b>Vacaciones.xlsx</b> (ejercicios 2021 a 2027, calendario laboral de Navarra 2027 y el permiso de matrimonio) o restaurar una copia JSON desde Histórico.</p>
-<div class="actions" style="margin-top:16px"><button class="btnp" data-act="import">Importar datos del Excel</button><a class="btn2" href="#historico" data-v="historico">Restaurar una copia</a></div>
-${DB?'':'<p class="note">Esta vista no tiene almacenamiento persistente: los datos se pierden al cerrar.</p>'}</section>`;
-ACT.import=async()=>{
-  if(Object.keys(S.years).length)await autoBackup();
-  S=buildImport();bump();setYear(pickYear());ui.opt.permitId='matrimonio-2027';
-  save('years','periods','permits','calendars','catalog','log','meta');render();toast('Datos del Excel importados');
+/* ============ Cuenta sin datos ============ */
+const newDraft=()=>ui.nuevo||(ui.nuevo={open:false,year:+todayIso().slice(0,4),a:'',c:0,tpl:''});
+const tplHolidays=t=>(t.holidays||[]).map(h=>({d:h.d,name:h.name,kind:h.kind,note:h.note||'',src:[...(h.src||[])]}));
+VIEWS.onboarding=()=>{
+  const d=newDraft();
+  const intro=`<header class="top"><div><div class="eyebrow">Primeros pasos</div><h1>Tu calendario</h1></div></header>`;
+  if(!d.open)return intro+emptyBox('cal','Aún no hay nada en tu calendario','Crea tu primer ejercicio con las horas anuales y el arrastre, o restaura una copia.','<button type="button" class="btnp" data-act="new-open">Crear ejercicio</button><a class="btn2" href="#historico" data-v="historico">Restaurar copia</a>');
+  const ts=TEMPLATES.filter(t=>t.year===+d.year);
+  return intro+`<section class="panel"><h2>Crear ejercicio</h2><p class="sub" style="margin-bottom:14px">La jornada empieza con 8,25 h de lunes a jueves y 7 h los viernes, las vísperas de festivo y el verano. Puedes cambiarlo en Configuración.</p>
+  <div class="form"><label class="f">Año<input type="number" min="2000" max="2100" step="1" data-f="new.year" value="${d.year}"></label>
+  <label class="f">Horas de vacaciones del año<input type="number" min="0" step="0.01" inputmode="decimal" data-f="new.a" value="${d.a}" placeholder="Por ejemplo, 176"></label>
+  <label class="f">Horas arrastradas del año anterior<input type="number" step="0.01" inputmode="decimal" data-f="new.c" value="${d.c}"></label>
+  <label class="f">Festivos<select data-f="new.tpl"><option value="">Los añadiré yo</option>${ts.map(t=>`<option value="${esc(t.id)}" ${t.id===d.tpl?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label></div>
+  <div class="actions" style="margin-top:16px"><button type="button" class="btnp" data-act="new-year">Crear ejercicio</button><button type="button" class="btn2" data-act="new-close">Cancelar</button></div></section>`;
+};
+FIELD.new=(k,v,el,type)=>{newDraft()[k]=v;if(k==='year'&&type==='change')render()};
+ACT['new-open']=()=>{newDraft().open=true;render()};
+ACT['new-close']=()=>{newDraft().open=false;render()};
+ACT['new-year']=()=>{
+  const d=newDraft(),Y=+d.year;
+  if(!Number.isInteger(Y)||Y<2000||Y>2100){toast('Revisa el año');return}
+  if(d.a===''||!(+d.a>0)){toast('Indica las horas de vacaciones del año');return}
+  const t=TEMPLATES.find(x=>x.id===d.tpl&&x.year===Y);
+  ui.nuevo=null;setYear(Y);ui.view='dashboard';
+  mutate('Ejercicio creado',`${Y}: ${fmtN(+d.a)} h asignadas y ${fmtN(+d.c||0)} h de arrastre${t?' · '+t.name:''}`,['years'],()=>{
+    S.years[Y]={a:+d.a,c:+d.c||0,start:Y+'-01-01',end:Y+'-12-31',genMethod:'prop',consume:'oldest',carryExpiry:null,xl:null,issues:[]};
+    if(!S.catalog.length)S.catalog=CATALOG0();
+    if(t)S.calendars[Y]={...defaultCal(Y),configured:true,holidays:tplHolidays(t)}});
+  history.replaceState(null,'','#dashboard');
 };
 ACT.year=el=>{setYear(+el.dataset.y);ui.cal.sel=[];ui.cal.anchor=null;ui.vac.editing=null;ui.opt.res=null;render()};
 
 /* ============ Dashboard ============ */
-/* Periodos importados con horas fijas del Excel que difieren del cálculo día a día con el calendario cargado */
+/* Periodos con horas fijadas que difieren del cálculo día a día con el calendario cargado */
 function fixedDiffs(Y){
   return S.periods.filter(p=>p.s&&p.hoursMode==='fixed'&&p.status!=='cancel'&&p.src!=='carry'&&!p.flag&&p.e>=todayIso()&&(yOf(p.s)===Y||yOf(p.e)===Y)).map(p=>{
     const ys=[...new Set([yOf(p.s),yOf(p.e)])];if(!ys.every(y=>S.calendars[y]&&S.calendars[y].configured))return null;
@@ -25,10 +44,10 @@ function alertsFor(R,all){
   const out=[],Y=R.Y,cy=yOf(todayIso()),live=Y>=cy,prev=compute(Y-1);
   const add=(key,kind,html,dismiss)=>{if(all||!isAck(key))out.push([kind,html,key,dismiss!==false])};
   if(R.final<-0.005&&live)add('neg'+Y+':'+R.final.toFixed(2),'bad','El ejercicio cierra en negativo ('+fmtH(R.final)+').');
-  else if(R.warn&&live)add('cov'+Y+':'+R.warn.it.p.id+R.warn.bal.toFixed(2),'warn','Las horas generadas no cubren «'+(R.warn.it.p.desc||'periodo')+'» del '+fd(R.warn.it.p.s)+': faltan '+fmtH(-R.warn.bal)+' en esa fecha.');
+  else if(R.warn&&live)add('cov'+Y+':'+R.warn.it.p.id+R.warn.bal.toFixed(2),'warn','Las horas generadas no cubren «'+esc(R.warn.it.p.desc||'periodo')+'» del '+fd(R.warn.it.p.s)+': faltan '+fmtH(-R.warn.bal)+' en esa fecha.');
   if(R.toConf>0.005)add('conf'+Y+':'+R.toConf.toFixed(2),'warn',fmtH(R.toConf)+' de periodos ya transcurridos están pendientes de confirmar el disfrute. <a href="#vacaciones" data-v="vacaciones">Confirmar</a>',false);
   if(R.tentativeHours>0.005)add('tent'+Y+':'+R.tentativeHours.toFixed(2),'warn','Hay periodos marcados «por decidir» ('+fmtH(R.tentativeHours)+'). Si se descartan, el saldo proyectado sube a '+fmtH(R.final+R.tentativeHours)+'. <a href="#vacaciones" data-v="vacaciones">Revisar</a>');
-  if(prev&&live&&Math.abs(prev.final-R.cfg.c)>0.01)add('carry'+Y+':'+R.cfg.c+':'+prev.final.toFixed(2),'warn','El arrastre de '+Y+' ('+fmtH(R.cfg.c)+') no coincide con el cierre calculado de '+(Y-1)+' ('+fmtH(prev.final)+'). Viene del Excel: si es correcto, descarta el aviso; si no, corrígelo en <a href="#configuracion" data-v="configuracion">Configuración</a>.');
+  if(prev&&live&&Math.abs(prev.final-R.cfg.c)>0.01)add('carry'+Y+':'+R.cfg.c+':'+prev.final.toFixed(2),'warn','El arrastre de '+Y+' ('+fmtH(R.cfg.c)+') no coincide con el cierre calculado de '+(Y-1)+' ('+fmtH(prev.final)+'). Si es correcto, descarta el aviso; si no, corrígelo en <a href="#configuracion" data-v="configuracion">Configuración</a>.');
   if(live&&(!S.calendars[Y]||!S.calendars[Y].configured))add('cal'+Y,'warn','El calendario laboral de '+Y+' no está configurado: no hay festivos registrados. <a href="#configuracion" data-v="configuracion">Configurar</a>',false);
   const fd_=live?fixedDiffs(Y):[];if(fd_.length)add('fix'+Y+':'+fd_.map(x=>x.p.id+x.eng).join(),'warn',fd_.length+' periodo(s) futuros con horas fijadas difieren del calendario: '+fd_.map(x=>fd(x.p.s)+(x.p.e!==x.p.s?'→'+fd(x.p.e):'')+' (fijadas '+fmtH(x.fx)+', calendario '+fmtH(x.eng)+')').join('; ')+'. Abre el periodo y elige «Días completos» para recalcularlo. <a href="#vacaciones" data-v="vacaciones">Ir a Vacaciones</a>');
   const ov=R.items.filter((a,i)=>a.p.s&&a.p.hoursMode!=='perday'&&R.items.some((b,j)=>j!==i&&b.p.s&&b.p.hoursMode!=='perday'&&a.p.s<=b.p.e&&a.p.e>=b.p.s)).length;
@@ -55,7 +74,7 @@ VIEWS.dashboard=()=>{
   <div class="tracks">
    <div><div class="track-label"><span class="eyebrow">Uso de la bolsa</span><span class="sub">Bolsa total ${fmtH(R.total)}</span></div>
    <div class="track" style="margin-top:20px"><div class="seg" style="width:${w(R.consumed)};background:var(--s1)"></div><div class="seg" style="width:${w(R.toConf)};background:repeating-linear-gradient(135deg,var(--s1) 0 3px,transparent 3px 7px)"></div><div class="seg" style="width:${w(R.req+R.appr)};background:var(--s2)"></div><div class="seg hatch-o" style="width:${w(R.plan)}"></div><div class="seg" style="width:${w(free)};background:var(--s3)"></div>
-   ${!R.closed&&R.gen<R.cfg.a?`<div class="tick" style="left:${tick}%"></div><div class="tick-l ${tick>80?'right':''}" style="left:${tick}%">Generado hasta hoy · ${fmtH(+R.cfg.c+R.gen)}</div>`:''}</div>
+   ${!R.closed&&R.gen<R.cfg.a?`<div class="tick" style="left:${tick}%"></div><div class="tick-l ${tick>65?'right':tick<35?'left':''}" style="left:${tick}%">Generado hasta hoy · ${fmtH(+R.cfg.c+R.gen)}</div>`:''}</div>
    <div class="legend"><span><i style="background:var(--s1)"></i>Disfrutadas <b>${fmtH(R.consumed)}</b></span>${R.toConf>0?`<span><i style="background:repeating-linear-gradient(135deg,var(--s1) 0 2px,transparent 2px 4px)"></i>Por confirmar <b>${fmtH(R.toConf)}</b></span>`:''}<span><i style="background:var(--s2)"></i>Solicitadas y aprobadas <b>${fmtH(R.req+R.appr)}</b></span><span><i style="background:repeating-linear-gradient(135deg,var(--s2) 0 2px,transparent 2px 4px)"></i>Planificadas <b>${fmtH(R.plan)}</b></span><span><i style="background:var(--s3)"></i>Sin comprometer <b>${fmtH(R.final)}</b></span></div></div>
    <div><div class="track-label"><span class="eyebrow">Generación</span><span class="sub">${R.cfg.genMethod==='linear'?'Reparto lineal mensual (al cierre de cada mes)':'Proporcional por días'}</span></div>
    <div class="track"><div class="seg" style="width:${w(R.cfg.c)};background:var(--text2)"></div><div class="seg" style="width:${w(R.gen)};background:var(--ink-fill)"></div><div class="seg hatch" style="width:${w(R.pend)}"></div></div>
@@ -79,18 +98,19 @@ VIEWS.dashboard=()=>{
 };
 ACT.viewtable=()=>{ui.viewTable=!ui.viewTable;render()};
 VIEWS.dashboard_post=()=>{if(!ui.viewTable)drawChart(compute(ui.year))};
+let chartTimer;addEventListener('resize',()=>{clearTimeout(chartTimer);chartTimer=setTimeout(()=>{if(loadState==='ok'&&ui.view==='dashboard'&&$('#chart'))drawChart(compute(ui.year))},150)});
 function niceMax(v){for(const s of [10,20,25,50,100,200])if(v<=s*5)return Math.ceil(v/s)*s;return Math.ceil(v/100)*100}
 function drawChart(R){
   const svg=$('#chart');if(!svg)return;
-  const M=R.months,W=760,H=320,L=44,Rr=12,T=14,B=28,cw=(W-L-Rr)/12;
+  const M=R.months,W=Math.max(300,Math.min(760,Math.round($('#chartWrap').clientWidth)||760)),H=W<520?240:320,L=W<520?30:44,Rr=W<520?4:12,T=14,B=28,cw=(W-L-Rr)/12;
   const maxV=niceMax(Math.max(+R.cfg.a,...M.map(m=>m.cons+m.res),...M.map(m=>m.saldo),1));
   const y=v=>T+(H-T-B)*(1-v/maxV),cx=i=>L+cw*(i+.5);
   let g='';for(let k=0;k<=4;k++){const v=maxV/4*k;g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${fmtN(v,0)}</text>`}
   let bars='',lab='';
-  M.forEach((m,i)=>{const bw=22,x=cx(i)-bw/2;
+  M.forEach((m,i)=>{const bw=Math.min(22,cw*.65),x=cx(i)-bw/2;
     if(m.cons>0.001)bars+=`<rect x="${x}" y="${y(m.cons)}" width="${bw}" height="${y(0)-y(m.cons)}" rx="3" fill="var(--s1)"/>`;
     if(m.res>0.001){const base=y(m.cons)-(m.cons>0.001?2:0),h=y(0)-y(m.res);bars+=`<rect x="${x}" y="${base-h}" width="${bw}" height="${h}" rx="3" fill="var(--s2)"/>`}
-    lab+=`<text x="${cx(i)}" y="${H-8}" text-anchor="middle">${MES[i]}</text>`});
+    lab+=`<text x="${cx(i)}" y="${H-8}" text-anchor="middle">${cw<26?MES[i][0].toUpperCase():MES[i]}</text>`});
   const pts=k=>M.map((m,i)=>[cx(i),y(m[k])]),path=a=>a.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
   const cumP=pts('cum'),salP=pts('saldo'),fi=M.findIndex(m=>m.future),split=fi<0?M.length:Math.max(fi,1);
   const dash=fi<0?[]:salP.slice(split-1);

@@ -1,33 +1,57 @@
-/* Capa de acceso y datos con Supabase. Hace que la app use Supabase donde antes usaba la base del artefacto:
-   expone claude.use('db') con la misma interfaz (doc(ruta).get()/set()) y bloquea el arranque hasta iniciar sesión. */
+/* Capa de acceso y datos con Supabase.
+   claude.use('db') entrega el almacén {load, save, backup, lastBackup} cuando hay sesión. */
 (function(){
   var cfg=window.APP_CONFIG||{};
-  var gate=document.getElementById('gate'),msg=function(t,bad){var e=document.getElementById('gMsg');if(e){e.textContent=t||'';e.style.color=bad?'var(--cfe)':''}};
+  var gate=document.getElementById('gate'),msg=function(t,bad){var e=document.getElementById('gMsg');if(e){e.textContent=t||'';e.className='gmsg'+(bad?' bad':'')}};
   function show(){document.documentElement.classList.remove('pend')}
-  /* Si getSession no responde en 6 s (o Supabase no carga), se muestra el acceso en vez de una página en blanco */
-  var fallback=setTimeout(function(){gate.hidden=false;show()},6000);
-  var sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY,{auth:{persistSession:true,detectSessionInUrl:true,autoRefreshToken:true}});
-  var ready;var dbReady=new Promise(function(r){ready=r});
-  function name(p){return String(p).replace(/^app\//,'')}
-  var db={doc:function(p){var n=name(p);return{
-    get:function(){return sb.from('app_docs').select('data').eq('doc',n).maybeSingle().then(function(r){if(r.error)throw r.error;var d=r.data;return{exists:!!d,data:function(){return d.data}}})},
-    set:function(v){return sb.auth.getUser().then(function(u){if(!u.data||!u.data.user)throw new Error('Sesión caducada');return sb.from('app_docs').upsert({user_id:u.data.user.id,doc:n,data:v},{onConflict:'user_id,doc'})}).then(function(r){if(r.error)throw r.error})}}}};
+  function showGate(){gate.hidden=false;show()}
+  var ready,dbReady=new Promise(function(r){ready=r}),uid=null;
   var dl={save:function(o){return new Promise(function(res,rej){try{var b=o.data instanceof Blob?o.data:new Blob([o.data]);var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);res({saved:true})}catch(e){rej(e)}})}};
   window.claude={use:function(n){return n==='db'?dbReady:n==='downloads'?Promise.resolve(dl):Promise.resolve(null)}};
-  function logout(){sb.auth.signOut().then(function(){location.reload()})}
+  if(!window.supabase){showGate();msg('No se ha podido cargar el servicio de acceso. Revisa la conexión y recarga la página.',1);return}
+  /* Si getSession no responde en 6 s, se muestra el acceso en vez de dejar la pantalla de carga */
+  var fallback=setTimeout(showGate,6000);
+  var sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY,{auth:{persistSession:true,detectSessionInUrl:true,autoRefreshToken:true}});
+  function fail(r){
+    var x=r.error,e=new Error(x.message||'Error de la base de datos');
+    e.conflict=x.code==='PT409';
+    e.expired=r.status===401;
+    e.offline=!e.conflict&&(!r.status||r.status>=500||r.status===408||r.status===429);
+    return e;
+  }
+  /* Nunca se lee ni se guarda con una cuenta distinta de la que se cargó (p. ej. otra pestaña cambia de usuario) */
+  function sameUser(){return sb.auth.getSession().then(function(r){
+    var s=r.data&&r.data.session,e;
+    if(!s){e=new Error('Sesión caducada');if(r.error&&(r.error.name==='AuthRetryableFetchError'||!r.error.status))e.offline=true;else e.expired=true;throw e}
+    if(s.user.id!==uid){location.reload();e=new Error('Ha cambiado la cuenta');e.expired=true;throw e}
+  })}
+  function call(q){return sameUser().then(q).then(function(r){if(r.error)throw fail(r);return r.data})}
+  var db={
+    load:function(){return call(function(){return sb.rpc('bootstrap')})},
+    save:function(rev,changes){return call(function(){return sb.rpc('apply_changes',{p_base_revision:rev,p_changes:changes})})},
+    backup:function(copy){return call(function(){return sb.from('backups').insert({data:copy})})},
+    lastBackup:function(){return call(function(){return sb.from('backups').select('data').order('id',{ascending:false}).limit(1).maybeSingle()}).then(function(d){return d?d.data:null})}
+  };
+  window.APP_LOGOUT=function(){var done=function(){location.reload()};sb.auth.signOut().then(done,done)};
   function enter(session){
     clearTimeout(fallback);
+    if(uid){if(session.user.id!==uid)location.reload();return}
+    uid=session.user.id;
+    var m=session.user.user_metadata||{};
+    window.APP_SESSION={email:session.user.email||'',name:m.full_name||m.name||'',avatar:m.avatar_url||m.picture||''};
     gate.hidden=true;show();ready(db);
-    if(document.getElementById('logoutBtn'))return;
-    var nav=document.querySelector('nav.side');
-    var box=document.createElement('div');box.style.cssText='margin-top:auto;padding-top:16px;border-top:1px solid var(--grid);display:grid;gap:6px';
-    var who=document.createElement('span');who.textContent=who.title=session.user.email||'';who.style.cssText='font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-    var b=document.createElement('button');b.type='button';b.textContent='Cerrar sesión';b.id='logoutBtn';b.className='btn2 sm';b.onclick=logout;
-    box.appendChild(who);box.appendChild(b);nav.appendChild(box);
   }
-  sb.auth.getSession().then(function(r){clearTimeout(fallback);if(r.data&&r.data.session)enter(r.data.session);else{gate.hidden=false;show()}});
-  sb.auth.onAuthStateChange(function(ev,s){if(ev==='SIGNED_IN'&&s)enter(s)});
-  document.getElementById('gGoogle').onclick=function(){sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}}).then(function(r){if(r.error)msg(r.error.message,1)})};
-  document.getElementById('gForm').onsubmit=function(e){e.preventDefault();msg('Entrando…');sb.auth.signInWithPassword({email:document.getElementById('em').value,password:document.getElementById('pw').value}).then(function(r){if(r.error)msg('No se pudo entrar: '+r.error.message,1)});return false};
-  document.getElementById('gMagic').onclick=function(){var em=document.getElementById('em').value;if(!em){msg('Escribe tu correo primero',1);return}sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin,shouldCreateUser:false}}).then(function(r){msg(r.error?'No se pudo enviar: '+r.error.message:'Te hemos enviado el enlace. Revisa tu correo.',!!r.error)})};
+  sb.auth.getSession().then(function(r){clearTimeout(fallback);if(r.data&&r.data.session)enter(r.data.session);else showGate()},showGate);
+  /* Fuera del propio aviso de Supabase para no bloquear su cola interna */
+  sb.auth.onAuthStateChange(function(ev,s){setTimeout(function(){if(ev==='SIGNED_IN'&&s)enter(s);else if(ev==='SIGNED_OUT'&&uid)location.reload()},0)});
+  var val=function(id){return document.getElementById(id).value};
+  document.getElementById('gGoogle').onclick=function(){msg('Abriendo Google…');sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}}).then(function(r){if(r.error)msg(r.error.message,1)})};
+  document.getElementById('gForm').onsubmit=function(e){e.preventDefault();msg('Entrando…');sb.auth.signInWithPassword({email:val('em'),password:val('pw')}).then(function(r){if(r.error)msg(r.error.message==='Invalid login credentials'?'Correo o contraseña incorrectos.':'No se pudo entrar: '+r.error.message,1)});return false};
+  document.getElementById('gMagic').onclick=function(){
+    var em=val('em');if(!em||!document.getElementById('em').checkValidity()){msg('Escribe tu correo primero.',1);return}
+    msg('Enviando…');
+    sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin}}).then(function(r){
+      if(!r.error){msg('Te hemos enviado el enlace. Revisa tu correo.');return}
+      msg(/signups? (not allowed|are disabled|is disabled)/i.test(r.error.message)?'El registro de cuentas nuevas no está abierto todavía.':'No se pudo enviar: '+r.error.message,1)});
+  };
 })();

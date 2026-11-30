@@ -19,7 +19,7 @@ function vacPreview(){
    ${v.warnings.map(t=>`<div class="alert"><b>!</b><span>${esc(t)}</span></div>`).join('')}
    ${neg?`<div class="alert"><b>!</b><span>El saldo proyectado quedaría en negativo (${fmtH(after.final)}).</span></div>`:''}
    ${v.info.map(t=>`<div class="note" style="margin:0">${esc(t)}</div>`).join('')}
-   ${d.hoursMode==='fixed'?`<div class="note" style="margin:0">Horas fijadas desde el Excel. «Recalcular con el calendario» las calcula día a día con las reglas del ejercicio.</div>`:''}
+   ${d.hoursMode==='fixed'?`<div class="note" style="margin:0">Horas fijadas a mano. «Recalcular con el calendario» las calcula día a día con las reglas del ejercicio.</div>`:''}
    ${v.rows.length&&v.rows.length<=62?`<details><summary>Desglose por día</summary><div class="scroll"><table style="min-width:420px"><thead><tr><th>Día</th><th class="r">Horas</th><th>Regla</th></tr></thead><tbody>${v.rows.map(r=>`<tr><td>${fdl(r.d)}</td><td class="r">${fmtN(r.h)}</td><td>${r.pm?'Permiso: '+esc(r.pm.type):esc(r.inf.label)}</td></tr>`).join('')}</tbody></table></div></details>`:''}</div>`;
 }
 function vacForm(){
@@ -39,7 +39,7 @@ function vacForm(){
    <fieldset class="f full" style="border:0;padding:0;margin:0"><legend style="font:600 12px var(--f-body);color:var(--muted);margin-bottom:6px">Cómo se cuentan las horas</legend>
     <div class="tabs" role="group" style="margin:0 0 8px">${[['calc','Días completos'],['perday','Horas por día'],['fixed','Total de horas']].map(([k,l])=>`<button type="button" data-act="vac-mode" data-k="${k}" aria-pressed="${(d.hoursMode||'calc')===k}">${l}</button>`).join('')}</div>
     ${d.hoursMode==='perday'?`<label class="f">Horas por día laborable<input type="number" step="0.25" min="0.25" data-f="vac.perDayH" value="${d.perDayH||''}" placeholder="Ej.: 2"></label><p class="note" style="margin:6px 0 0">Sirve para un solo día (pon la misma fecha inicial y final) o para varios: cada día laborable descuenta esas horas, sin pasar de su jornada. Los festivos y fines de semana no cuentan.</p>`:''}
-    ${d.hoursMode==='fixed'?`<label class="f">Total de horas<input type="number" step="0.25" data-f="vac.fixedHours" value="${d.fixedHours}"></label><p class="note" style="margin:6px 0 0">Total repartido a partes iguales entre los días del intervalo (así lo anota el Excel).</p>`:''}
+    ${d.hoursMode==='fixed'?`<label class="f">Total de horas<input type="number" step="0.25" data-f="vac.fixedHours" value="${d.fixedHours}"></label><p class="note" style="margin:6px 0 0">Total repartido a partes iguales entre los días del intervalo.</p>`:''}
     ${(d.hoursMode||'calc')==='calc'?`<p class="note" style="margin:0">Cada día laborable descuenta su jornada completa (7 h u 8,25 h según el calendario).</p>`:''}</fieldset>
    <div class="full" style="display:flex;flex-wrap:wrap;gap:8px 24px">
     <label class="ck"><input type="checkbox" data-f="vac.reqChk" ${d.status==='req'||d.status==='appr'||d.status==='done'?'checked':''}> Solicitado oficialmente en Timedesk</label>
@@ -118,8 +118,9 @@ VIEWS.vacaciones=()=>{
   }).join('');
   return head('Vacaciones','Periodos del ejercicio',`<button class="btnp" data-act="vac-new">Nuevo periodo</button>`)+
    (ui.vac.editing?vacForm():'')+
+   (!ui.vac.editing&&!ui.vac.draft&&!S.periods.some(p=>p.year===Y)?emptyBox('sun',`Sin vacaciones en ${Y}`,'Tienes la bolsa entera por repartir. El optimizador puede proponerte los puentes.','<a class="btnp" href="#optimizador" data-v="optimizador">Ver propuestas</a><button type="button" class="btn2" data-act="vac-new">Nuevo periodo</button>'):
    `<section class="panel"><div class="panel-h"><div><h2>Periodos de ${Y}</h2><p class="sub">Las vacaciones futuras no se descuentan: quedan reservadas hasta que confirmes el disfrute. Cancelar un periodo libera sus horas.</p></div></div>${sums}
    <div class="tabs">${[['all','Todos'],['plan','Planificados'],['req','Solicitados'],['appr','Aprobados'],['done','Disfrutados'],['dud','Por confirmar'],['tent','Por decidir'],['cancel','Cancelados']].map(([k,l])=>`<button data-act="vac-filter" data-k="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>
    ${list.length?`<div class="scroll"><table style="min-width:980px"><thead><tr><th>Fechas</th><th>Descripción</th><th class="r">Nat.</th><th class="r">Lab.</th><th class="r">Horas</th><th>Origen</th><th>Estado</th><th>Timedesk</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="sub">No hay periodos con este filtro.</p>'}
-   <p class="note">Sin API oficial de Timedesk localizada: la tramitación es asistida. Abres Timedesk, solicitas allí y marcas aquí el periodo como solicitado. La app no envía nada a Timedesk.</p></section>`;
+   <p class="note">Sin API oficial de Timedesk localizada: la tramitación es asistida. Abres Timedesk, solicitas allí y marcas aquí el periodo como solicitado. La app no envía nada a Timedesk.</p></section>`);
 };
