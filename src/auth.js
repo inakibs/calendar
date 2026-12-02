@@ -32,13 +32,15 @@
     backup:function(copy){return call(function(){return sb.from('backups').insert({data:copy})})},
     lastBackup:function(){return call(function(){return sb.from('backups').select('data').order('id',{ascending:false}).limit(1).maybeSingle()}).then(function(d){return d?d.data:null})}
   };
-  /* Asistente: pasa por la función `asistente` de Supabase (la clave de IA vive en el servidor, nunca aquí) */
+  /* Asistente: pasa por /api/asistente (Cloudflare Pages Function + Workers AI); exige sesión */
   window.APP_AI=function(system,messages){
-    return sb.functions.invoke('asistente',{body:{system:system,messages:messages}}).then(function(r){
-      if(r.error){var c=r.error.context,st=c&&c.status,e=new Error(r.error.message||'Error');e.code=st===401?'auth':st===429?'rate':'err';
-        if(c&&c.json)return c.json().then(function(j){if(j&&j.code)e.code=j.code;throw e},function(){throw e});throw e}
-      if(r.data&&r.data.code){var e2=new Error(r.data.error||'Error');e2.code=r.data.code;throw e2}
-      return r.data})};
+    return sb.auth.getSession().then(function(r){
+      var t=r.data&&r.data.session&&r.data.session.access_token;
+      if(!t){var e=new Error('Sin sesión');e.code='auth';throw e}
+      return fetch('/api/asistente',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({system:system,messages:messages})})})
+    .then(function(res){return res.json().catch(function(){return {}}).then(function(j){
+      if(!res.ok||j.code){var e=new Error(j.error||'Error');e.code=j.code||(res.status===401?'auth':res.status===429?'rate':'err');throw e}
+      return j})})};
   window.APP_LOGOUT=function(){var done=function(){location.reload()};sb.auth.signOut().then(done,done)};
   function enter(session){
     clearTimeout(fallback);

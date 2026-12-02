@@ -92,7 +92,7 @@ ACT['chat-send']=async()=>{
   const sys=`Eres un asistente de consulta laboral para una persona trabajadora de Pamplona (Navarra) cuya empresa aplica el XX Convenio estatal de ingeniería y oficinas de estudios técnicos. Responde en español, breve y claro, usando SOLO los datos de abajo. Cita el artículo cuando lo tengas. Si algo no está en los datos, dilo y recomienda comprobarlo en el BOE o con la empresa; no inventes plazos ni importes. Recuerda que no es asesoramiento jurídico.\n\n${normContext()}`;
   let msgs=chat.msgs.slice(-12).map(m=>({role:m.r==='user'?'user':'assistant',content:m.c}));while(msgs.length&&msgs[0].role!=='user')msgs.shift();
   try{const r=await window.APP_AI(sys,msgs);chat.msgs.push({r:'bot',c:(r&&r.text)||'Sin respuesta.'})}
-  catch(e){chat.err=e&&e.code==='no_key'?'El asistente aún no está activado: falta la clave de IA en el servidor.':e&&e.code==='rate'?'Demasiadas consultas seguidas: espera un momento.':e&&e.code==='auth'?'Tu sesión ha caducado. Vuelve a entrar.':'No se pudo obtener respuesta. Inténtalo de nuevo en un momento.'}
+  catch(e){chat.err=e&&e.code==='no_key'?'El asistente aún no está activado en el servidor.':e&&e.code==='rate'?'Demasiadas consultas seguidas: espera un momento.':e&&e.code==='auth'?'Tu sesión ha caducado. Vuelve a entrar.':'No se pudo obtener respuesta. Inténtalo de nuevo en un momento.'}
   chat.busy=false;asistRender();
 };
 addEventListener('keydown',e=>{
