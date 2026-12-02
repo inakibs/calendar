@@ -84,10 +84,69 @@ ACT['exp-xlsx']=async()=>{
   const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
   await saveFile('vacaciones-'+stamp()+'.xlsx',buf);
 };
+/* ---- PDF del calendario: mismos colores y leyendas que la pantalla (tema claro, apto para imprimir) ---- */
+const PDFC={h7:[141,198,63],h825:[91,143,240],fest:[192,0,0],we:[217,217,214],oth:[246,227,208]};
+const PDFT={h7:[11,11,11],h825:[11,11,11],fest:[255,255,255],we:[107,106,102],oth:[11,11,11]};
+const PDFB={bq:[235,104,52],ba:[166,61,15],bd:[11,11,11],bm:[98,80,214]};
+function pdfCalendar(doc,Y){
+  const M=10,PW=297,GX=6,colW=(PW-2*M-3*GX)/4,cw=colW/7,ch=6.1,top=24,mh=5+4+6*ch+4;
+  const used={};
+  doc.setTextColor(11,11,11);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Calendario laboral '+Y,M,14);
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(107,106,102);doc.text('Generado el '+fd(todayIso()),PW-M,14,{align:'right'});
+  for(let m=0;m<12;m++){
+    const x0=M+(m%4)*(colW+GX),y0=top+Math.floor(m/4)*mh,first=`${Y}-${String(m+1).padStart(2,'0')}-01`,n=new Date(Date.UTC(Y,m+1,0)).getUTCDate(),off=wdOf(first);
+    doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(11,11,11);doc.text(MESF[m][0].toUpperCase()+MESF[m].slice(1),x0,y0+3.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(107,106,102);
+    DS.forEach((d,i)=>doc.text(d,x0+cw*i+cw/2,y0+7.6,{align:'center'}));
+    for(let d=1;d<=n;d++){
+      const iso=`${Y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,inf=dayInfo(iso),pos=off+d-1,x=x0+(pos%7)*cw,y=y0+9+Math.floor(pos/7)*ch;
+      const t=PDFC[inf.type]?inf.type:'oth';used[t]=1;
+      doc.setFillColor(...PDFC[t]);doc.rect(x+.2,y+.2,cw-.4,ch-.4,'F');
+      doc.setTextColor(...PDFT[t]);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(String(d),x+cw/2,y+ch/2+1.1,{align:'center'});
+      const vc=vacAt(iso),pm=permitAt(iso);
+      if(vc||pm){
+        const bw=pm&&vc?(cw-.4)/2:cw-.4;let bx=x+.2;
+        const bar=(cls,w)=>{
+          if(cls==='bp'){for(let k=0;k<w;k+=1.2){doc.setFillColor(...(Math.round(k/1.2)%2?[255,255,255]:[11,11,11]));doc.rect(bx+k,y+ch-1.5,Math.min(1.2,w-k),1.1,'F')}}
+          else{doc.setFillColor(...PDFB[cls]);doc.rect(bx,y+ch-1.5,w,1.1,'F')}
+          bx+=w;used[cls]=1};
+        if(vc)bar(vc.confirmed&&iso<todayIso()?'bd':vc.status==='appr'||vc.status==='done'?'ba':vc.status==='req'?'bq':'bp',bw);
+        if(pm)bar('bm',bw);
+      }
+    }
+  }
+  /* Leyenda: la misma que en la pantalla del calendario */
+  let ly=top+3*mh+4,lx=M;doc.setFontSize(8);
+  const sw=(label,fill,bar)=>{
+    const wTxt=doc.getTextWidth(label)+9;
+    if(lx+wTxt>PW-M){lx=M;ly+=6}
+    if(typeof fill==='function')fill(lx,ly);else{doc.setFillColor(...fill);doc.rect(lx,ly-3,bar?5:4,bar?1.6:4,'F')}
+    doc.setTextColor(60,60,58);doc.text(label,lx+7,ly);lx+=wTxt+3};
+  doc.setFont('helvetica','normal');
+  sw('8,25 h',PDFC.h825);sw('7 h',PDFC.h7);sw('Festivo',PDFC.fest);sw('Fin de semana',PDFC.we);
+  if(used.oth)sw('Jornada especial',PDFC.oth);
+  sw('Vacaciones planificadas',(x,y)=>{for(let k=0;k<5;k+=1.2){doc.setFillColor(...(Math.round(k/1.2)%2?[255,255,255]:[11,11,11]));doc.rect(x+k,y-2.5,Math.min(1.2,5-k),1.6,'F')}});
+  sw('Solicitadas',PDFB.bq,1);sw('Aprobadas',PDFB.ba,1);sw('Disfrutadas',PDFB.bd,1);sw('Permiso',PDFB.bm,1);
+  /* Segunda página: festivos del año, con su clasificación */
+  const hol=[...getCal(Y).holidays].sort((a,b)=>a.d<b.d?-1:1);
+  doc.addPage('a4','landscape');
+  doc.setTextColor(11,11,11);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('Festivos '+Y,M,16);
+  doc.setFontSize(9);let y=26;
+  if(!hol.length){doc.setFont('helvetica','normal');doc.text('No hay festivos registrados para este año.',M,y)}
+  hol.forEach((h,i)=>{
+    if(y>195){doc.addPage('a4','landscape');y=16}
+    doc.setFont('helvetica','normal');doc.setTextColor(11,11,11);
+    doc.text(fdl(h.d)+' '+h.d.slice(8)+'/'+h.d.slice(5,7),M,y);doc.text(String(h.name),M+38,y);doc.setTextColor(107,106,102);doc.text(KINDS[h.kind]||h.kind,M+130,y);y+=6.2});
+}
+ACT['exp-cal-pdf']=async()=>{
+  const J=window.jspdf&&window.jspdf.jsPDF;if(!J){toast('No se pudo cargar la librería de PDF');return}
+  const doc=new J({unit:'mm',format:'a4',orientation:'landscape'});pdfCalendar(doc,ui.year);
+  await saveFile('calendario-'+ui.year+'.pdf',doc.output('arraybuffer'));
+};
 ACT['exp-pdf']=async()=>{
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J){toast('No se pudo cargar la librería de PDF');return}
-  const Y=ui.year,R=compute(Y),doc=new J({unit:'mm',format:'a4'});let y=18;
-  const line=(t,sz,b)=>{doc.setFontSize(sz||10);doc.setFont('helvetica',b?'bold':'normal');if(y>280){doc.addPage();y=18}doc.text(String(t),14,y);y+=(sz||10)*0.5+2.5};
+  const Y=ui.year,R=compute(Y),doc=new J({unit:'mm',format:'a4',orientation:'landscape'});pdfCalendar(doc,Y);doc.addPage('a4','portrait');let y=18;
+  const line=(t,sz,b)=>{doc.setFontSize(sz||10);doc.setFont('helvetica',b?'bold':'normal');doc.setTextColor(11,11,11);if(y>280){doc.addPage('a4','portrait');y=18}doc.text(String(t),14,y);y+=(sz||10)*0.5+2.5};
   line('Informe de vacaciones '+Y,16,true);line('Generado el '+fd(todayIso()),9);y+=3;
   [['Horas asignadas',R.cfg.a],['Horas arrastradas',R.cfg.c],['Saldo inicial total',R.total],['Generadas hasta hoy',R.gen],['Disfrutadas',R.consumed],['Planificadas',R.plan],['Solicitadas',R.req],['Aprobadas',R.appr],['Saldo real disponible',R.realAvail],['Saldo proyectado a fin de año',R.final]].forEach(([k,v])=>line(k+': '+fmtH(v),10));
   y+=4;line('Periodos',12,true);
@@ -151,7 +210,7 @@ VIEWS.historico=()=>{
    <section class="two"><div class="panel"><h2>Pendiente de validar</h2><p class="sub" style="margin-bottom:12px">Datos importados que no se han podido interpretar con seguridad.</p>
     ${issues.length||flagged.length?`<ul class="issues">${issues.map(x=>x.l.map(t=>`<li><b class="flag" style="cursor:default">!</b><span><b>${x.Y}</b> · ${esc(t)}</span></li>`).join('')).join('')}${flagged.length?`<li><b class="flag" style="cursor:default">!</b><span>${flagged.length} periodo(s) importados con fechas o horas corregidas. Se ven marcados en Vacaciones.</span></li>`:''}</ul>`:'<p class="sub">Nada pendiente.</p>'}</div>
    <div class="panel"><h2>Datos y copias</h2><p class="sub" style="margin-bottom:12px">Los datos se guardan automáticamente en tu cuenta. Haz copias antes de cambios grandes.</p>
-    <div class="actions"><button class="btn" data-act="exp-xlsx">Exportar a Excel</button><button class="btn" data-act="exp-pdf">Informe PDF de ${ui.year}</button><button class="btn" data-act="exp-json">Copia de seguridad (JSON)</button></div>
+    <div class="actions"><button class="btn" data-act="exp-xlsx">Exportar a Excel</button><button class="btn" data-act="exp-pdf">Informe PDF de ${ui.year}</button><button class="btn" data-act="exp-cal-pdf">Calendario PDF de ${ui.year}</button><button class="btn" data-act="exp-json">Copia de seguridad (JSON)</button></div>
     <div class="actions" style="margin-top:10px"><input type="file" id="restoreFile" accept=".json,application/json" hidden><button class="btn2" data-act="restore-pick">Restaurar desde copia…</button>${h.staged?`<button class="btnp" data-act="restore-go">Restaurar y sustituir datos</button>`:''}<button class="btn2" data-act="recover">${h.confirm==='recover'?'Confirmar: sustituye todo':'Recuperar copia automática'}</button></div>
     ${h.msg?`<div class="msg" style="margin-top:12px">${esc(h.msg)}</div>`:''}
     ${h.json?`<label class="f" style="margin-top:12px">Copia en texto (selecciona y copia)<textarea readonly style="min-height:120px">${esc(h.json)}</textarea></label>`:''}

@@ -9,6 +9,7 @@ App multiusuario (UI en español) para horas de vacaciones (bolsa anual + arrast
 - `scripts/build.sh`: genera `dist/`. Cloudflare Pages lo publica.
 - `supabase/migrations`: esquema (tablas por entidad con RLS por usuario; funciones `bootstrap` y `apply_changes`). Ver `docs/base-de-datos.md`.
 - `supabase/tests`: pruebas de la base (`bash supabase/tests/run.sh`).
+- `functions/api/asistente.js`: Pages Function del asistente (Workers AI, gratis; exige sesión de Supabase). Necesita el binding `AI` y las variables públicas `SUPABASE_URL` y `SUPABASE_KEY` en el proyecto de Pages.
 - `keepalive/`: Worker con cron cada 3 días que consulta Supabase.
 
 ## Reglas del dominio (no romper)

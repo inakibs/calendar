@@ -32,6 +32,15 @@
     backup:function(copy){return call(function(){return sb.from('backups').insert({data:copy})})},
     lastBackup:function(){return call(function(){return sb.from('backups').select('data').order('id',{ascending:false}).limit(1).maybeSingle()}).then(function(d){return d?d.data:null})}
   };
+  /* Asistente: pasa por /api/asistente (Cloudflare Pages Function + Workers AI); exige sesión */
+  window.APP_AI=function(system,messages){
+    return sb.auth.getSession().then(function(r){
+      var t=r.data&&r.data.session&&r.data.session.access_token;
+      if(!t){var e=new Error('Sin sesión');e.code='auth';throw e}
+      return fetch('/api/asistente',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({system:system,messages:messages})})})
+    .then(function(res){return res.json().catch(function(){return {}}).then(function(j){
+      if(!res.ok||j.code){var e=new Error(j.error||'Error');e.code=j.code||(res.status===401?'auth':res.status===429?'rate':'err');throw e}
+      return j})})};
   window.APP_LOGOUT=function(){var done=function(){location.reload()};sb.auth.signOut().then(done,done)};
   function enter(session){
     clearTimeout(fallback);
@@ -47,6 +56,7 @@
   var val=function(id){return document.getElementById(id).value};
   document.getElementById('gGoogle').onclick=function(){msg('Abriendo Google…');sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}}).then(function(r){if(r.error)msg(r.error.message,1)})};
   document.getElementById('gForm').onsubmit=function(e){e.preventDefault();msg('Entrando…');sb.auth.signInWithPassword({email:val('em'),password:val('pw')}).then(function(r){if(r.error)msg(r.error.message==='Invalid login credentials'?'Correo o contraseña incorrectos.':'No se pudo entrar: '+r.error.message,1)});return false};
+  document.getElementById('gEye').onclick=function(){var i=document.getElementById('pw'),on=i.type==='password';i.type=on?'text':'password';this.setAttribute('aria-pressed',String(on));this.setAttribute('aria-label',on?'Ocultar contraseña':'Mostrar contraseña');i.focus()};
   document.getElementById('gMagic').onclick=function(){
     var em=val('em');if(!em||!document.getElementById('em').checkValidity()){msg('Escribe tu correo primero.',1);return}
     msg('Enviando…');
