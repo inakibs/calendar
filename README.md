@@ -1,6 +1,6 @@
 # Gestor de Vacaciones
 
-Horas de vacaciones (bolsa anual y arrastre), permisos, calendario laboral, optimizador y exportaciones. Cada persona entra con su cuenta y solo ve sus datos.
+Horas de vacaciones (bolsa anual y arrastre), permisos, calendario laboral, optimizador y exportaciones. Cada persona entra con su cuenta y solo ve sus datos. Ahora con asisente de IA.
 
 Producción: https://calendar.bujan.dev
 
