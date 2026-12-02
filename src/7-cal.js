@@ -1,6 +1,9 @@
 /* ============ Calendario ============ */
 const srcList=h=>(h&&h.src||[]).map(k=>SRCREF[k]).filter(Boolean);
-const srcHtml=h=>{const l=srcList(h);return l.length?`<div class="note" style="margin:4px 0 0"><b>Fuente</b><br>${l.map(x=>x.u&&/^https:\/\//.test(x.u)?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:esc(x.t)).join('<br>')}</div>`:''};
+const srcLinks=l=>l.map(x=>x.u&&/^https:\/\//.test(x.u)?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:esc(x.t)).join('<br>');
+const srcHtml=h=>{const l=srcList(h);return l.length?`<div class="note" style="margin:4px 0 0"><b>Fuente</b><br>${srcLinks(l)}</div>`:''};
+/* En el panel del día: las fuentes van plegadas para no llenar la pantalla */
+const srcFold=h=>{const l=srcList(h);return l.length?`<details class="srcs"><summary>Fuentes (${l.length})</summary><div class="note">${srcLinks(l)}</div></details>`:''};
 function dayCell(iso,big,o){
   o=o||{};
   const inf=dayInfo(iso),pm=permitAt(iso),vc=vacAt(iso),t=todayIso();
@@ -10,7 +13,7 @@ function dayCell(iso,big,o){
     const vcls=vc?(vc.confirmed&&iso<t?'bd':vc.status==='appr'||vc.status==='done'?'ba':vc.status==='req'?'bq':'bp'):'';
     bars=`<span class="bar">${vc?`<i class="${vcls}"></i>`:''}${pm?'<i class="bm"></i>':''}</span>`;
   }
-  const title=`${fdl(iso)} · ${fmtN(inf.h)} h · ${inf.label}${inf.hol&&inf.hol.note?' · '+inf.hol.note:''}${srcList(inf.hol).length?' · Fuente: '+srcList(inf.hol).map(x=>x.t).join(' / '):''}${mk?' · '+(o.markLabel||'propuesta')+(red?': reducir '+fmtN(red)+' h':''):''}${vc?' · vacaciones '+(STATUS[vc.status]||''):''}${pm?' · permiso':''}`;
+  const title=`${fdl(iso)} · ${fmtN(inf.h)} h · ${inf.label}${mk?' · '+(o.markLabel||'propuesta')+(red?': reducir '+fmtN(red)+' h':''):''}${vc?' · vacaciones '+(STATUS[vc.status]||''):''}${pm?' · permiso':''}`;
   const hol=inf.hol?inf.hol.name:'';
   return `<button type="button" class="day c-${inf.type}${iso===t?' today':''}${sel?' sel':''}${mk?' mk':''}${red?' red':''}" data-act="${act}" data-d="${iso}" title="${esc(title)}" aria-label="${esc(title)}" aria-pressed="${sel}">${+iso.slice(8)}${red?`<span class="rh">−${fmtN(red)} h</span>`:''}${big?`<small>${inf.type==='we'&&!hol?'':fmtN(inf.h)+' h'}${hol?'<span class="hn"><br>'+esc(hol)+'</span>':''}</small>`:''}${bars}</button>`;
 }
@@ -33,13 +36,13 @@ function dayPanel(){
     const d=sm.s,inf=dayInfo(d),pm=permitAt(d),vc=vacAt(d),dt=new Date(P(d));
     return `<div class="panel"><div class="eyebrow">Detalle del día</div><h3 style="font-size:18px">${DIAS[inf.wd]} ${dt.getUTCDate()} de ${MESF[dt.getUTCMonth()]} de ${dt.getUTCFullYear()}</h3>
     <dl><dt>Jornada</dt><dd><b>${fmtN(inf.h)} h</b> · ${inf.type==='fest'?'Festivo':inf.type==='we'?'Sin jornada':inf.type==='h825'?'Jornada de 8,25 h':inf.type==='h7'?'Jornada de 7 h':'Jornada especial'}</dd>
-    <dt>Regla</dt><dd>${esc(inf.label)}${inf.others.length?`<div class="note" style="margin:2px 0 0">También coincide: ${esc(inf.others.join(', '))}. Prevalece por prioridad.</div>`:''}</dd>
-    ${inf.hol?`<dt>Festivo</dt><dd><b>${esc(inf.hol.name)}</b> · ${esc(KINDS[inf.hol.kind]||inf.hol.kind)}${inf.hol.note?`<div class="note" style="margin:2px 0 0">${esc(inf.hol.note)}</div>`:''}${srcHtml(inf.hol)}</dd>`:''}
+    <dt>Regla</dt><dd>${esc(inf.label)}${inf.others.length?`<div class="note clamp" title="${esc('También coincide: '+inf.others.join(', ')+'. Prevalece por prioridad.')}" style="margin:2px 0 0">También coincide: ${esc(inf.others.join(', '))}. Prevalece por prioridad.</div>`:''}</dd>
+    ${inf.hol?`<dt>Festivo</dt><dd><b>${esc(inf.hol.name)}</b> · ${esc(KINDS[inf.hol.kind]||inf.hol.kind)}${inf.hol.note?`<div class="note clamp" title="${esc(inf.hol.note)}" style="margin:2px 0 0">${esc(inf.hol.note)}</div>`:''}${srcFold(inf.hol)}</dd>`:''}
     <dt>Vacaciones</dt><dd>${vc?`${esc(vc.desc||'Periodo')} · ${fd(vc.s)}→${fd(vc.e)} · ${statusOf(vc)[1]}`:'—'}</dd>
     <dt>Permiso</dt><dd>${pm?esc(pm.type):'—'}</dd>
     <dt>Si fuese vacaciones</dt><dd><b>${fmtN(effH(d))} h</b>${pm?' (cubierto por permiso)':''}${vc?' (ya incluido en un periodo)':''}</dd></dl>
     ${!inf.configured?'<p class="note">Calendario sin configurar: no hay festivos registrados para este año.</p>':''}
-    <div class="actions" style="margin-top:12px"><button class="btnp sm" data-act="cal-create-vac">Crear periodo</button><button class="btn2 sm" data-act="cal-edit-day">Editar jornada</button></div></div>`;
+    <div class="actions" style="margin-top:12px"><button class="btnp sm" data-act="cal-create-vac">Crear periodo</button><button class="btn2 sm" data-act="cal-edit-day">Editar jornada</button><button class="btn sm" data-act="cal-clear">Limpiar</button></div></div>`;
   }
   return `<div class="panel"><div class="eyebrow">Selección</div><h3 style="font-size:18px">${sm.nat} días · ${fd(sm.s)} → ${fd(sm.e)}</h3>
    <dl><dt>Horas</dt><dd><b>${fmtH(sm.hrs)}</b> si se toman como vacaciones</dd><dt>Laborables</dt><dd>${sm.lab}</dd><dt>Sin consumo</dt><dd>${sm.nat-sm.lab} (fines de semana, festivos o permisos)</dd>${sm.permD?`<dt>Permiso</dt><dd>${sm.permD} día(s) cubiertos</dd>`:''}</dl>
@@ -52,7 +55,7 @@ VIEWS.calendario=()=>{
    `<div class="tabs" style="margin:0"><button data-act="cal-mode" data-m="year" aria-pressed="${c.mode==='year'}">Año</button><button data-act="cal-mode" data-m="month" aria-pressed="${c.mode==='month'}">Mes</button></div>`)+
   `<section><div class="legcal"><span><i style="background:var(--c825)"></i>8,25 h</span><span><i style="background:var(--c7)"></i>7 h</span><span><i style="background:var(--cfe)"></i>Festivo</span><span><i style="background:var(--cwe)"></i>Fin de semana</span>
    <span><i class="b bp"></i>Vacaciones planificadas</span><span><i class="b bq"></i>Solicitadas</span><span><i class="b ba"></i>Aprobadas</span><span><i class="b bd"></i>Disfrutadas</span><span><i class="b bm"></i>Permiso</span></div>
-   <div class="actions" style="margin-bottom:16px"><label class="ck"><input type="checkbox" data-f="cal.range" ${c.range?'checked':''}> Modo rango (pulsa inicio y fin)</label>${nav}</div>
+   <div class="actions" style="margin-bottom:16px"><button class="btn sm" data-act="exp-cal-pdf" title="Descargar el calendario del año para imprimir">Calendario en PDF</button><label class="ck"><input type="checkbox" data-f="cal.range" ${c.range?'checked':''}> Modo rango (pulsa inicio y fin)</label>${nav}</div>
    ${!cal.configured?`<div class="alert" style="margin-bottom:16px"><b>!</b><span>El calendario de ${Y} no está configurado: se aplican las reglas base sin festivos. <a href="#configuracion" data-v="configuracion">Configurar</a></span></div>`:''}
    <div class="calwrap"><div class="months ${c.mode==='month'?'big':''}">${c.mode==='month'?monthHtml(Y,c.month,true):Array.from({length:12},(_,m)=>monthHtml(Y,m,false)).join('')}</div><div class="sidepanel${ui.cal.sel.length?' has-sel':''}">${dayPanel()}</div></div></section>`;
 };
@@ -70,3 +73,11 @@ ACT['cal-clear']=()=>{ui.cal.sel=[];ui.cal.anchor=null;render()};
 ACT['cal-create-vac']=()=>{const sm=selSummary();if(!sm)return;newVacDraft({s:sm.s,e:sm.e});go('vacaciones')};
 ACT['cal-create-perm']=()=>{const sm=selSummary();if(!sm)return;newPermDraft({s:sm.s,e:sm.e});ui.per.tab='registros';go('permisos')};
 ACT['cal-edit-day']=()=>{const sm=selSummary();if(!sm)return;ui.cfg.tab='excepciones';ui.cfg.exEdit={d:sm.s,h:effH(sm.s),note:''};ui.cfg.date=sm.s;go('configuracion')};
+
+/* Pulsar fuera del calendario y del panel, o Escape, limpia la selección (día suelto o rango) */
+document.addEventListener('click',e=>{
+  if(ui.view!=='calendario'||(!ui.cal.sel.length&&!ui.cal.anchor))return;
+  if(e.target.closest('.day,.sidepanel,.ck,.mnav,.tabs,.tabbar,.sheet,.scrim,.menu,.mebtn,.toast,.banner'))return;
+  ACT['cal-clear']();
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.view==='calendario'&&(ui.cal.sel.length||ui.cal.anchor))ACT['cal-clear']()});

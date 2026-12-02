@@ -6,6 +6,7 @@
 <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
 <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></symbol>
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM5 16a4 4 0 0 1 4-4h10"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4zM8 10h8M8 13h5"/></symbol>
 <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
 <symbol id="i-hist" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v5l3 2"/></symbol>
 <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
@@ -30,6 +31,7 @@
       <a href="#permisos" data-v="permisos" title="Permisos" aria-label="Permisos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg><span>Permisos</span></a>
       <a href="#optimizador" data-v="optimizador" title="Optimizador" aria-label="Optimizador"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg><span>Optimizador</span></a>
       <a href="#normativa" data-v="normativa" title="Normativa" aria-label="Normativa"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"/></svg><span>Normativa</span></a>
+      <button type="button" class="navbtn" data-act="asist-open" aria-controls="asist" aria-expanded="false" title="Asistente" aria-label="Asistente"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg><span>Asistente</span></button>
       <a href="#configuracion" data-v="configuracion" title="Configuración" aria-label="Configuración"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg><span>Configuración</span></a>
       <a href="#historico" data-v="historico" title="Histórico" aria-label="Histórico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hist"/></svg><span>Histórico</span></a>
     </div>
@@ -57,11 +59,19 @@
   <div class="p"><span class="av" data-me="av">·</span><span class="who"><b data-me="name"></b><small data-me="email"></small></span></div>
   <a href="#permisos" data-v="permisos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg>Permisos</a>
   <a href="#normativa" data-v="normativa"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"/></svg>Normativa</a>
+  <button type="button" data-act="asist-open"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg>Asistente</button>
   <a href="#configuracion" data-v="configuracion"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg>Configuración</a>
   <a href="#historico" data-v="historico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hist"/></svg>Histórico</a>
   <button type="button" data-act="exp-json"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg>Exportar mis datos</button>
   <button type="button" class="out" data-act="logout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-out"/></svg>Cerrar sesión</button>
 </div>
+<div class="scrim asist-scrim" id="asistScrim" data-act="asist-close" hidden></div>
+<aside class="asist" id="asist" role="dialog" aria-label="Asistente de normativa" hidden>
+  <header><b>Asistente de normativa</b><span><button type="button" class="btn sm" id="chatClear" data-act="chat-clear" hidden>Limpiar</button><button type="button" class="btn sm" data-act="asist-close" aria-label="Cerrar asistente">✕</button></span></header>
+  <div id="chatLog" class="chat" aria-live="polite"></div>
+  <div class="alert bad" id="chatErr" role="alert" hidden></div>
+  <div class="asist-in"><textarea id="chatQ" rows="2" placeholder="Escribe tu pregunta" maxlength="1000"></textarea><button type="button" class="btnp" id="chatSend" data-act="chat-send">Preguntar</button></div>
+</aside>
 <div class="banner" id="banner" role="alert" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>

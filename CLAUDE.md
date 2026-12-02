@@ -9,6 +9,7 @@ App multiusuario (UI en español) para horas de vacaciones (bolsa anual + arrast
 - `scripts/build.sh`: genera `dist/`. Cloudflare Pages lo publica.
 - `supabase/migrations`: esquema (tablas por entidad con RLS por usuario; funciones `bootstrap` y `apply_changes`). Ver `docs/base-de-datos.md`.
 - `supabase/tests`: pruebas de la base (`bash supabase/tests/run.sh`).
+- `supabase/functions/asistente`: función que llama a la API de IA con el secreto `ANTHROPIC_API_KEY` (la clave nunca va al cliente). Despliegue: `supabase functions deploy asistente`.
 - `keepalive/`: Worker con cron cada 3 días que consulta Supabase.
 
 ## Reglas del dominio (no romper)

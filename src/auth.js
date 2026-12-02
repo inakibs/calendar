@@ -32,6 +32,13 @@
     backup:function(copy){return call(function(){return sb.from('backups').insert({data:copy})})},
     lastBackup:function(){return call(function(){return sb.from('backups').select('data').order('id',{ascending:false}).limit(1).maybeSingle()}).then(function(d){return d?d.data:null})}
   };
+  /* Asistente: pasa por la función `asistente` de Supabase (la clave de IA vive en el servidor, nunca aquí) */
+  window.APP_AI=function(system,messages){
+    return sb.functions.invoke('asistente',{body:{system:system,messages:messages}}).then(function(r){
+      if(r.error){var c=r.error.context,st=c&&c.status,e=new Error(r.error.message||'Error');e.code=st===401?'auth':st===429?'rate':'err';
+        if(c&&c.json)return c.json().then(function(j){if(j&&j.code)e.code=j.code;throw e},function(){throw e});throw e}
+      if(r.data&&r.data.code){var e2=new Error(r.data.error||'Error');e2.code=r.data.code;throw e2}
+      return r.data})};
   window.APP_LOGOUT=function(){var done=function(){location.reload()};sb.auth.signOut().then(done,done)};
   function enter(session){
     clearTimeout(fallback);
@@ -47,6 +54,7 @@
   var val=function(id){return document.getElementById(id).value};
   document.getElementById('gGoogle').onclick=function(){msg('Abriendo Google…');sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}}).then(function(r){if(r.error)msg(r.error.message,1)})};
   document.getElementById('gForm').onsubmit=function(e){e.preventDefault();msg('Entrando…');sb.auth.signInWithPassword({email:val('em'),password:val('pw')}).then(function(r){if(r.error)msg(r.error.message==='Invalid login credentials'?'Correo o contraseña incorrectos.':'No se pudo entrar: '+r.error.message,1)});return false};
+  document.getElementById('gEye').onclick=function(){var i=document.getElementById('pw'),on=i.type==='password';i.type=on?'text':'password';this.setAttribute('aria-pressed',String(on));this.setAttribute('aria-label',on?'Ocultar contraseña':'Mostrar contraseña');i.focus()};
   document.getElementById('gMagic').onclick=function(){
     var em=val('em');if(!em||!document.getElementById('em').checkValidity()){msg('Escribe tu correo primero.',1);return}
     msg('Enviando…');

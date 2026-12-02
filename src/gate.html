@@ -18,7 +18,7 @@
 #gate h2{font-size:32px;margin:0}
 #gate form>p{margin:0 0 8px;color:var(--text2)}
 #gate label{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--text2)}
-#gate input{width:100%;padding:11px 12px;border:1.5px solid var(--grid);border-radius:10px;background:var(--field);color:var(--text);font:400 16px var(--f-body)}
+#gate .pwrap{position:relative;display:block}#gate .pwrap input{padding-right:46px}#gate .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;display:grid;place-items:center;border:0;background:none;color:var(--text2);border-radius:8px;cursor:pointer}#gate .eye:hover{background:var(--hover)}#gate .eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#gate .eye .e2{display:none}#gate .eye[aria-pressed="true"] .e2{display:inline}#gate input{width:100%;padding:11px 12px;border:1.5px solid var(--grid);border-radius:10px;background:var(--field);color:var(--text);font:400 16px var(--f-body)}
 #gate button{font:600 14px var(--f-body);width:100%;padding:12px 14px;border-radius:10px;cursor:pointer;border:0;background:var(--hover);color:var(--text);display:flex;justify-content:center;align-items:center;gap:10px;min-height:44px}
 #gate button:hover{filter:brightness(.96)}
 #gate button.p{background:var(--text);color:var(--bg)}
@@ -43,7 +43,7 @@
       <button type="button" class="p" id="gGoogle"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2.1 5-4.4 6.5v5.4h7.1c4.2-3.8 6.5-9.5 6.5-15.9z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.4c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.6C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.4c-.4-1.3-.7-2.7-.7-4.4s.3-3 .7-4.4v-5.6H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.6z"/><path fill="#EA4335" d="M24 10.6c3.2 0 6.1 1.100 8.4 3.300l6.300-6.300C34.900 4.100 29.900 2 24 2 15.500 2 8.100 6.900 4.500 14l7.300 5.600c1.700-5.200 6.500-9 12.200-9z"/></svg>Continuar con Google</button>
       <div class="or">o con correo</div>
       <label for="em">Correo<input id="em" type="email" placeholder="tu@correo.com" required autocomplete="username" inputmode="email"></label>
-      <label for="pw">Contraseña<input id="pw" type="password" required autocomplete="current-password"></label>
+      <label for="pw">Contraseña<span class="pwrap"><input id="pw" type="password" required autocomplete="current-password"><button type="button" class="eye" id="gEye" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="e1" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="e1" cx="12" cy="12" r="3"/><path class="e2" d="M3 3l18 18"/></svg></button></span></label>
       <button type="submit">Entrar</button>
       <button type="button" class="link" id="gMagic">Enviarme un enlace de acceso</button>
       <p class="gmsg" id="gMsg" role="status"></p>
